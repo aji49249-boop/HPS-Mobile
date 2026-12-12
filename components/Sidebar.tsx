@@ -37,14 +37,14 @@ export default function Sidebar({ role }: { role: "HPS" | "KORDINATOR" | "ADMIN"
 
   return (
     <aside
-      className="w-56 shrink-0 h-screen sticky top-0 flex flex-col px-3 pt-4 border-r overflow-hidden"
+      className="w-56 shrink-0 h-screen sticky top-0 flex flex-col px-3 pt-4 border-r"
       style={{ background: "var(--sidebar-bg)", borderColor: "var(--card-border)" }}
     >
       <div className="flex items-center gap-2 px-2 mb-6 rounded-lg py-2" style={{ background: "#ffffff" }}>
         <Image src="/logo-hps-full.jpg" alt="HPS - Home Premier Service" width={1600} height={605} className="w-full h-auto px-2" priority />
       </div>
 
-      <nav className="flex-1 space-y-1">
+      <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden min-h-0">
         {items.map((item) => {
           const active =
             pathname === item.href ||
