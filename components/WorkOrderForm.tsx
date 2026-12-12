@@ -456,7 +456,11 @@ export default function WorkOrderForm({
             disabled={loading}
             className="btn-primary w-full mt-3 justify-center"
           >
-            {loading ? "Menyimpan..." : "🔧 Buat Work Order"}
+            {loading
+              ? "Mengirim..."
+              : selectedTechnician
+              ? `🔧 Kirim ke ${technicianLabel(selectedTechnician)}`
+              : "🔧 Buat Work Order"}
           </button>
         </div>
       </div>

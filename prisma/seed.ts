@@ -71,9 +71,9 @@ async function main() {
 
   // 3 teknisi HPS asli, dipetakan ke plat nomor dari laporan stock.
   const hpsSeed = [
-    { n: 1, username: "hps1", name: "Andi", plate: "BK 8624 GO" },
-    { n: 2, username: "hps2", name: "Rudi", plate: "BK 8584 GT" },
-    { n: 3, username: "hps3", name: "Dedi", plate: "BK 8625 GO" },
+    { n: 1, username: "hps1", name: "Bagas Herlambang", plate: "BK 8624 GO" },
+    { n: 2, username: "hps2", name: "Khoirul Anwar", plate: "BK 8584 GT" },
+    { n: 3, username: "hps3", name: "Alfi Syahrin", plate: "BK 8625 GO" },
   ];
   const hpsUsers: Record<number, { id: string }> = {};
   for (const h of hpsSeed) {
