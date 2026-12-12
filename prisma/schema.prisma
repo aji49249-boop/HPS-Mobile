@@ -1,0 +1,186 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  KORDINATOR
+  HPS
+}
+
+enum TaskStatus {
+  SCHEDULED
+  IN_PROGRESS
+  DONE
+  CANCELLED
+}
+
+enum ReportStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id         String   @id @default(cuid())
+  username   String   @unique
+  password   String
+  name       String
+  role       Role
+  hpsNumber  Int? // hanya diisi untuk role HPS
+  plate      String? // Plat Nomor (Nopol) kendaraan teknisi HPS
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  assignedTasks   Task[]   @relation("AssignedTasks")
+  createdTasks    Task[]   @relation("CreatedTasks")
+  submittedReports Report[] @relation("SubmittedReports")
+  reviewedReports  Report[] @relation("ReviewedReports")
+  sparepartStocks  SparepartStock[]
+}
+
+model Customer {
+  id        String    @id @default(cuid())
+  name      String
+  phone     String?
+  address   String?
+  createdAt DateTime  @default(now())
+  vehicles  Vehicle[]
+  tasks     Task[]
+}
+
+model Vehicle {
+  id           String   @id @default(cuid())
+  customerId   String
+  customer     Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  plateNumber  String   @unique
+  model        String
+  year         Int?
+  color        String?
+  createdAt    DateTime @default(now())
+  tasks        Task[]
+}
+
+model Sparepart {
+  id        String          @id @default(cuid())
+  name      String
+  code      String?         @unique
+  price     Int             @default(0)
+  models    String[]        @default([]) // kosong = berlaku semua model kendaraan
+  createdAt DateTime        @default(now())
+  usages    TaskSparepart[]
+  stocks    SparepartStock[]
+}
+
+// Stok dipisah per teknisi HPS — masing-masing bawa stok sendiri, bukan satu gudang bersama.
+model SparepartStock {
+  id          String    @id @default(cuid())
+  sparepartId String
+  sparepart   Sparepart @relation(fields: [sparepartId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  qty         Int       @default(0)
+
+  @@unique([sparepartId, userId])
+}
+
+model Jasa {
+  id        String     @id @default(cuid())
+  name      String
+  price     Int        @default(0)
+  active    Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  usages    TaskJasa[]
+}
+
+model Task {
+  id            String     @id @default(cuid())
+  title         String
+  description   String?
+  scheduledDate DateTime
+  status        TaskStatus @default(SCHEDULED)
+
+  // Detail Work Order ala bengkel
+  km            Int?
+  complaint     String?  // Keluhan Pelanggan
+  diagnosis     String?  // Hasil Pemeriksaan / rekomendasi teknisi
+  discount      Int      @default(0)
+  ppnEnabled    Boolean  @default(false)
+  ppnAmount     Int      @default(0)
+  subtotalJasa  Int      @default(0)
+  subtotalPart  Int      @default(0)
+  grandTotal    Int      @default(0)
+
+  assignedToId  String
+  assignedTo    User       @relation("AssignedTasks", fields: [assignedToId], references: [id])
+
+  createdById   String?
+  createdBy     User?      @relation("CreatedTasks", fields: [createdById], references: [id])
+
+  customerId    String?
+  customer      Customer?  @relation(fields: [customerId], references: [id])
+
+  vehicleId     String?
+  vehicle       Vehicle?   @relation(fields: [vehicleId], references: [id])
+
+  spareparts    TaskSparepart[]
+  jasaItems     TaskJasa[]
+  report        Report?
+
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model TaskSparepart {
+  id          String    @id @default(cuid())
+  taskId      String
+  task        Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  sparepartId String
+  sparepart   Sparepart @relation(fields: [sparepartId], references: [id])
+  qty         Int       @default(1)
+  priceSnap   Int       @default(0) // harga saat dipakai, agar histori tidak berubah jika harga sparepart diubah
+}
+
+model TaskJasa {
+  id        String @id @default(cuid())
+  taskId    String
+  task      Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  jasaId    String
+  jasa      Jasa   @relation(fields: [jasaId], references: [id])
+  qty       Int    @default(1)
+  priceSnap Int    @default(0) // harga saat dipakai
+}
+
+model Report {
+  id            String       @id @default(cuid())
+  taskId        String       @unique
+  task          Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  submittedById String
+  submittedBy   User         @relation("SubmittedReports", fields: [submittedById], references: [id])
+
+  notes         String?
+  photos        String[]     @default([]) // data URI base64 (lihat README untuk upgrade ke Vercel Blob)
+
+  status        ReportStatus @default(PENDING)
+
+  reviewedById  String?
+  reviewedBy    User?        @relation("ReviewedReports", fields: [reviewedById], references: [id])
+  reviewNotes   String?
+  reviewedAt    DateTime?
+
+  createdAt     DateTime     @default(now())
+}
+
+model AppConfig {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
+}
