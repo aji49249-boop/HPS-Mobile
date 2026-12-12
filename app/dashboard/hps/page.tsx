@@ -6,6 +6,24 @@ import StatCard from "@/components/StatCard";
 import TaskActions from "./TaskActions";
 import TaskItemsPanel from "@/components/TaskItemsPanel";
 
+const TZ = "Asia/Jakarta";
+
+function dayKey(d: Date) {
+  // yyyy-mm-dd berdasarkan zona waktu Jakarta, supaya "hari ini/besok/lusa"
+  // selalu benar untuk teknisi di Indonesia, terlepas dari zona waktu server.
+  return d.toLocaleDateString("en-CA", { timeZone: TZ });
+}
+
+function dayLabel(d: Date) {
+  return d.toLocaleDateString("id-ID", {
+    timeZone: TZ,
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 export default async function HpsDashboard() {
   const session = await auth();
   const user = session!.user as any;
@@ -20,7 +38,7 @@ export default async function HpsDashboard() {
         jasaItems: { include: { jasa: true } },
         spareparts: { include: { sparepart: true } },
       },
-      orderBy: { scheduledDate: "desc" },
+      orderBy: { scheduledDate: "asc" },
     }),
     prisma.jasa.findMany({ where: { active: true }, orderBy: { name: "asc" } }),
     prisma.sparepart.findMany({ orderBy: { name: "asc" } }),
@@ -30,13 +48,83 @@ export default async function HpsDashboard() {
   const doneCount = tasks.filter((t) => t.status === "DONE").length;
   const approvedCount = tasks.filter((t) => t.report?.status === "APPROVED").length;
 
+  const now = new Date();
+  const tomorrowDate = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  const dayAfterDate = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+
+  const todayKey = dayKey(now);
+  const tomorrowKey = dayKey(tomorrowDate);
+  const dayAfterKey = dayKey(dayAfterDate);
+
+  const bucket = (key: string) => upcoming.filter((t) => dayKey(new Date(t.scheduledDate)) === key);
+
+  const todayTasks = bucket(todayKey);
+  const tomorrowTasks = bucket(tomorrowKey);
+  const dayAfterTasks = bucket(dayAfterKey);
+  const bookedIds = new Set([...todayTasks, ...tomorrowTasks, ...dayAfterTasks].map((t) => t.id));
+  const otherTasks = upcoming.filter((t) => !bookedIds.has(t.id));
+
+  function renderTaskCard(t: (typeof tasks)[number]) {
+    return (
+      <div key={t.id} className="card">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="font-medium text-sm">{t.title}</p>
+            <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
+              {t.customer?.name ?? "-"} &middot;{" "}
+              {t.vehicle ? `${t.vehicle.model} (${t.vehicle.plateNumber})` : "-"}
+            </p>
+            <p className="text-xs mt-0.5" style={{ color: "var(--text-faint)" }}>
+              Jadwal: {new Date(t.scheduledDate).toLocaleString("id-ID", { timeZone: TZ })}
+            </p>
+            {t.complaint && (
+              <p className="text-xs mt-2" style={{ color: "var(--text)" }}>
+                Keluhan: {t.complaint}
+              </p>
+            )}
+          </div>
+          <StatusBadge status={t.status} />
+        </div>
+        <TaskItemsPanel task={t} jasaList={jasaList} sparepartList={sparepartList} />
+        <TaskActions task={t} />
+      </div>
+    );
+  }
+
+  function renderSection(label: string, dateForHeader: Date, list: typeof tasks) {
+    return (
+      <section className="mb-6">
+        <div className="flex items-baseline justify-between mb-3">
+          <h2 className="text-sm font-semibold" style={{ color: "var(--text)" }}>
+            {label}{" "}
+            <span className="font-normal text-xs" style={{ color: "var(--text-faint)" }}>
+              ({list.length})
+            </span>
+          </h2>
+          <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+            {dayLabel(dateForHeader)}
+          </p>
+        </div>
+        <div className="space-y-3">
+          {list.length === 0 ? (
+            <p className="text-sm" style={{ color: "var(--text-faint)" }}>
+              Tidak ada bookingan.
+            </p>
+          ) : (
+            list.map(renderTaskCard)
+          )}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <AppShell
       name={user.name}
       role="HPS"
       hpsNumber={user.hpsNumber}
-      pageTitle="Dashboard Teknisi"
-      pageSubtitle="Pantau tugas servis Anda hari ini"
+      pageTitle="Bookingan Saya"
+      pageSubtitle="Jadwal servis yang dikirim Kordinator untuk Anda"
     >
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <StatCard label="Tugas Aktif" value={upcoming.length} icon="🔧" />
@@ -45,42 +133,21 @@ export default async function HpsDashboard() {
         <StatCard label="Total Tugas" value={tasks.length} icon="📋" tone="neutral" />
       </div>
 
-      <section>
-        <h2 className="text-sm font-semibold mb-3" style={{ color: "var(--text)" }}>
-          Tugas Berjalan
-        </h2>
-        <div className="space-y-3">
-          {upcoming.length === 0 && (
-            <p className="text-sm" style={{ color: "var(--text-faint)" }}>
-              Tidak ada tugas aktif saat ini.
-            </p>
-          )}
-          {upcoming.map((t) => (
-            <div key={t.id} className="card">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-medium text-sm">{t.title}</p>
-                  <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
-                    {t.customer?.name ?? "-"} &middot;{" "}
-                    {t.vehicle ? `${t.vehicle.model} (${t.vehicle.plateNumber})` : "-"}
-                  </p>
-                  <p className="text-xs mt-0.5" style={{ color: "var(--text-faint)" }}>
-                    Jadwal: {new Date(t.scheduledDate).toLocaleString("id-ID")}
-                  </p>
-                  {t.complaint && (
-                    <p className="text-xs mt-2" style={{ color: "var(--text)" }}>
-                      Keluhan: {t.complaint}
-                    </p>
-                  )}
-                </div>
-                <StatusBadge status={t.status} />
-              </div>
-              <TaskItemsPanel task={t} jasaList={jasaList} sparepartList={sparepartList} />
-              <TaskActions task={t} />
-            </div>
-          ))}
-        </div>
-      </section>
+      {renderSection("📅 Hari Ini", now, todayTasks)}
+      {renderSection("➡️ Besok", tomorrowDate, tomorrowTasks)}
+      {renderSection("⏭️ Lusa", dayAfterDate, dayAfterTasks)}
+
+      {otherTasks.length > 0 && (
+        <section>
+          <h2 className="text-sm font-semibold mb-3" style={{ color: "var(--text)" }}>
+            Bookingan Lainnya{" "}
+            <span className="font-normal text-xs" style={{ color: "var(--text-faint)" }}>
+              ({otherTasks.length})
+            </span>
+          </h2>
+          <div className="space-y-3">{otherTasks.map(renderTaskCard)}</div>
+        </section>
+      )}
     </AppShell>
   );
 }

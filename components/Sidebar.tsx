@@ -8,7 +8,7 @@ type NavItem = { href: string; label: string; icon: string };
 
 const NAV: Record<string, NavItem[]> = {
   HPS: [
-    { href: "/dashboard/hps", label: "Dashboard", icon: "📊" },
+    { href: "/dashboard/hps", label: "Bookingan Saya", icon: "📊" },
     { href: "/dashboard/hps/stok-saya", label: "Stok Saya", icon: "📦" },
     { href: "/dashboard/hps/riwayat", label: "Riwayat", icon: "🕑" },
     { href: "/dashboard/settings", label: "Pengaturan", icon: "⚙️" },
