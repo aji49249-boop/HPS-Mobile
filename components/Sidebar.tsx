@@ -37,7 +37,7 @@ export default function Sidebar({ role }: { role: "HPS" | "KORDINATOR" | "ADMIN"
 
   return (
     <aside
-      className="w-56 shrink-0 h-screen sticky top-0 flex flex-col px-3 py-4 border-r"
+      className="w-56 shrink-0 h-screen sticky top-0 flex flex-col px-3 pt-4 border-r overflow-hidden"
       style={{ background: "var(--sidebar-bg)", borderColor: "var(--card-border)" }}
     >
       <div className="flex items-center gap-2 px-2 mb-6 rounded-lg py-2" style={{ background: "#ffffff" }}>
@@ -69,13 +69,13 @@ export default function Sidebar({ role }: { role: "HPS" | "KORDINATOR" | "ADMIN"
         })}
       </nav>
 
-      <div className="mt-2 -mx-3 -mb-4 rounded-b-none overflow-hidden">
-        <Image
+      <div className="mt-auto -mx-3 shrink-0 relative" style={{ height: 150 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
           src="/toyota-lockup.jpg"
           alt="Toyota - Let's Go Beyond"
-          width={244}
-          height={250}
-          className="w-full h-auto block"
+          className="absolute inset-0 w-full h-full block"
+          style={{ objectFit: "cover", objectPosition: "center bottom" }}
         />
       </div>
     </aside>
