@@ -7,7 +7,7 @@ type Technician = { id: string; name: string; hpsNumber: number | null; plate: s
 type VehicleLite = { id: string; plateNumber: string; model: string };
 type CustomerLite = { id: string; name: string; phone?: string | null; vehicles: VehicleLite[] };
 type Jasa = { id: string; name: string; price: number };
-type Sparepart = { id: string; name: string; price: number; stocks: { userId: string; qty: number }[] };
+type Sparepart = { id: string; name: string; code?: string | null; price: number; stocks: { userId: string; qty: number }[] };
 
 function technicianLabel(t: Technician) {
   return t.plate ? `${t.name} · ${t.plate}` : t.name;
@@ -51,6 +51,7 @@ export default function WorkOrderForm({
   const [ppnEnabled, setPpnEnabled] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [catalogTab, setCatalogTab] = useState<"jasa" | "sparepart">("jasa");
+  const [catalogQuery, setCatalogQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
@@ -211,7 +212,16 @@ export default function WorkOrderForm({
     );
   }
 
-  const catalog = catalogTab === "jasa" ? jasaList : sparepartList;
+  const catalogRaw = catalogTab === "jasa" ? jasaList : sparepartList;
+  const catalog = catalogQuery.trim()
+    ? catalogRaw.filter((item: any) => {
+        const q = catalogQuery.trim().toLowerCase();
+        return (
+          item.name.toLowerCase().includes(q) ||
+          (item.code && String(item.code).toLowerCase().includes(q))
+        );
+      })
+    : catalogRaw;
   const selectedTechnician = technicians.find((t) => t.id === assignedToId);
 
   function stockForSelectedTechnician(sp: Sparepart) {
@@ -471,7 +481,7 @@ export default function WorkOrderForm({
           <p className="text-sm font-semibold">🧰 Katalog Jasa & Part</p>
           <div className="flex gap-1">
             <button
-              onClick={() => setCatalogTab("jasa")}
+              onClick={() => { setCatalogTab("jasa"); setCatalogQuery(""); }}
               className="text-xs px-3 py-1.5 rounded-lg"
               style={
                 catalogTab === "jasa"
@@ -482,7 +492,7 @@ export default function WorkOrderForm({
               Jasa Tersedia
             </button>
             <button
-              onClick={() => setCatalogTab("sparepart")}
+              onClick={() => { setCatalogTab("sparepart"); setCatalogQuery(""); }}
               className="text-xs px-3 py-1.5 rounded-lg"
               style={
                 catalogTab === "sparepart"
@@ -494,6 +504,18 @@ export default function WorkOrderForm({
             </button>
           </div>
         </div>
+
+        <input
+          type="text"
+          value={catalogQuery}
+          onChange={(e) => setCatalogQuery(e.target.value)}
+          placeholder={
+            catalogTab === "jasa"
+              ? "🔍 Cari nama jasa..."
+              : "🔍 Cari nama atau kode sparepart..."
+          }
+          className="input mb-3"
+        />
 
         {catalogTab === "sparepart" && (
           <p className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>
