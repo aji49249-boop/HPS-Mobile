@@ -68,6 +68,16 @@ export default function Sidebar({ role }: { role: "HPS" | "KORDINATOR" | "ADMIN"
           );
         })}
       </nav>
+
+      <div className="mt-2 -mx-3 -mb-4 rounded-b-none overflow-hidden">
+        <Image
+          src="/toyota-lockup.jpg"
+          alt="Toyota - Let's Go Beyond"
+          width={244}
+          height={250}
+          className="w-full h-auto block"
+        />
+      </div>
     </aside>
   );
 }
