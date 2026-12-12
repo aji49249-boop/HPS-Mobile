@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 
 type NavItem = { href: string; label: string; icon: string };
@@ -39,21 +40,8 @@ export default function Sidebar({ role }: { role: "HPS" | "KORDINATOR" | "ADMIN"
       className="w-56 shrink-0 h-screen sticky top-0 flex flex-col px-3 py-4 border-r"
       style={{ background: "var(--sidebar-bg)", borderColor: "var(--card-border)" }}
     >
-      <div className="flex items-center gap-2 px-2 mb-6">
-        <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-sm font-bold"
-          style={{ background: "var(--accent)", color: "var(--accent-text-on)" }}
-        >
-          HPS
-        </div>
-        <div>
-          <p className="text-sm font-bold leading-tight" style={{ color: "var(--text)" }}>
-            Home Premier
-          </p>
-          <p className="text-[10px] leading-tight" style={{ color: "var(--text-faint)" }}>
-            Service Management
-          </p>
-        </div>
+      <div className="flex items-center gap-2 px-2 mb-6 rounded-lg py-2" style={{ background: "#ffffff" }}>
+        <Image src="/logo-hps-full.jpg" alt="HPS - Home Premier Service" width={1600} height={605} className="w-full h-auto px-2" priority />
       </div>
 
       <nav className="flex-1 space-y-1">

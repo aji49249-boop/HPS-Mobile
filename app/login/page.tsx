@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
+import Image from "next/image";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,15 +38,9 @@ export default function LoginPage() {
       <div className="login-bg-layer" style={{ position: "absolute", inset: 0, zIndex: 0 }} />
       <div className="w-full max-w-sm relative" style={{ zIndex: 1 }}>
         <div className="text-center mb-8">
-          <div
-            className="mx-auto w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold mb-3"
-            style={{ background: "var(--accent)", color: "var(--accent-text-on)" }}
-          >
-            HPS
+          <div className="mx-auto mb-4 rounded-xl px-4 py-3 inline-block" style={{ background: "#ffffff" }}>
+            <Image src="/logo-hps-full.jpg" alt="HPS - Home Premier Service" width={1600} height={605} className="h-10 w-auto" priority />
           </div>
-          <h1 className="text-xl font-semibold" style={{ color: "var(--text)" }}>
-            Home Premier Service
-          </h1>
           <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
             Masuk untuk mengakses dashboard Anda
           </p>
