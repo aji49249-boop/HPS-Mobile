@@ -36,8 +36,9 @@ export default function AppShell({
     <div className="min-h-screen flex app-content-bg">
       <Sidebar role={role} />
       <div className="flex-1 min-w-0 relative">
+        <div className="main-bg-layer" />
         <header
-          className="flex items-center justify-between px-6 py-3 border-b relative"
+          className="flex items-center justify-between px-6 py-3 border-b relative app-content-stack"
           style={{ borderColor: "var(--card-border)", background: "color-mix(in srgb, var(--sidebar-bg) 70%, transparent)" }}
         >
           <div>
@@ -69,7 +70,7 @@ export default function AppShell({
           </div>
         </header>
 
-        <main className="px-6 py-6 max-w-7xl">
+        <main className="px-6 py-6 max-w-7xl relative app-content-stack">
           <div className="flex items-start justify-between mb-5 gap-3 flex-wrap">
             <div>
               <h1 className="text-xl font-bold" style={{ color: "var(--text)" }}>

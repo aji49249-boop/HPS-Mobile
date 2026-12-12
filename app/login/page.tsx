@@ -33,8 +33,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 app-content-bg">
-      <div className="w-full max-w-sm">
+    <div className="min-h-screen flex items-center justify-center px-4 app-content-bg relative overflow-hidden">
+      <div className="login-bg-layer" style={{ position: "absolute", inset: 0, zIndex: 0 }} />
+      <div className="w-full max-w-sm relative" style={{ zIndex: 1 }}>
         <div className="text-center mb-8">
           <div
             className="mx-auto w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold mb-3"
