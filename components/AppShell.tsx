@@ -38,15 +38,15 @@ export default function AppShell({
       <div className="flex-1 min-w-0 relative">
         <div className="main-bg-layer" />
         <header
-          className="flex items-center justify-between px-6 py-3 border-b relative app-content-stack"
+          className="app-header flex items-center justify-between px-6 py-3 border-b relative app-content-stack"
           style={{ borderColor: "var(--card-border)", background: "color-mix(in srgb, var(--sidebar-bg) 70%, transparent)" }}
         >
-          <div>
+          <div className="app-header-date">
             <p className="text-xs" style={{ color: "var(--text-faint)" }}>
               {today}
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 ml-auto">
             <ThemeToggle compact />
             <div className="text-right">
               <p className="text-xs font-semibold" style={{ color: "var(--text)" }}>
@@ -70,14 +70,14 @@ export default function AppShell({
           </div>
         </header>
 
-        <main className="px-6 py-6 max-w-7xl relative app-content-stack">
+        <main className="app-main px-6 py-6 max-w-7xl relative app-content-stack">
           <div className="flex items-start justify-between mb-5 gap-3 flex-wrap">
             <div>
-              <h1 className="text-xl font-bold" style={{ color: "var(--text)" }}>
+              <h1 className="text-lg sm:text-xl font-bold" style={{ color: "var(--text)" }}>
                 {pageTitle}
               </h1>
               {pageSubtitle && (
-                <p className="text-sm mt-0.5" style={{ color: "var(--text-muted)" }}>
+                <p className="text-xs sm:text-sm mt-0.5" style={{ color: "var(--text-muted)" }}>
                   {pageSubtitle}
                 </p>
               )}
