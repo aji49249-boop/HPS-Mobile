@@ -33,12 +33,12 @@ export default function AppShell({
   });
 
   return (
-    <div className="min-h-screen flex" style={{ background: "var(--bg)" }}>
+    <div className="min-h-screen flex app-content-bg">
       <Sidebar role={role} />
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 relative">
         <header
-          className="flex items-center justify-between px-6 py-3 border-b"
-          style={{ borderColor: "var(--card-border)" }}
+          className="flex items-center justify-between px-6 py-3 border-b relative"
+          style={{ borderColor: "var(--card-border)", background: "color-mix(in srgb, var(--sidebar-bg) 70%, transparent)" }}
         >
           <div>
             <p className="text-xs" style={{ color: "var(--text-faint)" }}>

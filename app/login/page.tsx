@@ -33,7 +33,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4" style={{ background: "var(--bg)" }}>
+    <div className="min-h-screen flex items-center justify-center px-4 app-content-bg">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <div
