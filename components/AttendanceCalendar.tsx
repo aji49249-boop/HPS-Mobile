@@ -9,7 +9,6 @@ import {
   daysInMonth,
   isSunday,
   monthLabel,
-  nextAttendanceStatus,
   recentMonthOptions,
   targetWorkDays,
 } from "@/lib/attendance";
@@ -44,16 +43,16 @@ export default function AttendanceCalendar({
     return t.plate ? `${t.name} · ${t.plate}` : t.name;
   }
 
-  async function handleCellClick(userId: string, day: number) {
-    const current = records[userId]?.[day] ?? null;
-    const next = nextAttendanceStatus(current);
+  async function handleCellChange(userId: string, day: number, value: AttendanceStatusCode | "") {
     const cellKey = `${userId}-${day}`;
+    if (pendingCell === cellKey) return; // cegah kirim dobel kalau request sebelumnya belum selesai
+    const status = value === "" ? null : value;
     setPendingCell(cellKey);
     try {
       await fetch("/api/attendance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, month, day, status: next }),
+        body: JSON.stringify({ userId, month, day, status }),
       });
     } finally {
       setPendingCell(null);
@@ -111,8 +110,8 @@ export default function AttendanceCalendar({
           </div>
         </div>
         <p className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>
-          Klik kotak tanggal untuk mengganti status secara berurutan: Hadir → Izin → Sakit → Alpha → Libur → Cuti →
-          kosong. Kolom merah = hari Minggu (libur).
+          Pilih status langsung dari dropdown pada tiap tanggal — tidak perlu klik berkali-kali. Kolom merah = hari
+          Minggu (libur).
         </p>
         <div style={{ overflowX: "auto" }}>
           <table className="data-table" style={{ fontSize: 11 }}>
@@ -145,12 +144,14 @@ export default function AttendanceCalendar({
                     const cellKey = `${t.id}-${d}`;
                     return (
                       <td key={d} style={{ padding: 2, textAlign: "center" }}>
-                        <button
-                          type="button"
-                          className="att-cell"
+                        <select
+                          className="att-select"
                           disabled={pendingCell === cellKey}
-                          onClick={() => handleCellClick(t.id, d)}
-                          title={info ? info.label : sunday ? "Minggu" : "Belum diisi — klik untuk isi"}
+                          value={st ?? ""}
+                          onChange={(e) =>
+                            handleCellChange(t.id, d, e.target.value as AttendanceStatusCode | "")
+                          }
+                          title={info ? info.label : sunday ? "Minggu" : "Belum diisi"}
                           style={
                             info
                               ? {
@@ -161,8 +162,13 @@ export default function AttendanceCalendar({
                               : undefined
                           }
                         >
-                          {st ? ATTENDANCE_STATUS[st].short : sunday ? "" : "·"}
-                        </button>
+                          <option value="">{sunday ? "" : "·"}</option>
+                          {(Object.keys(ATTENDANCE_STATUS) as AttendanceStatusCode[]).map((code) => (
+                            <option key={code} value={code}>
+                              {ATTENDANCE_STATUS[code].short}
+                            </option>
+                          ))}
+                        </select>
                       </td>
                     );
                   })}
