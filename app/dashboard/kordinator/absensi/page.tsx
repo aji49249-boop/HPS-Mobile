@@ -3,7 +3,7 @@ import AppShell from "@/components/AppShell";
 import StatCard from "@/components/StatCard";
 import AttendanceCalendar from "@/components/AttendanceCalendar";
 import { getAttendancePageData } from "@/lib/attendanceData";
-import { monthKeyNow, targetWorkDays } from "@/lib/attendance";
+import { monthKeyNow, teamTargetWorkDays } from "@/lib/attendance";
 
 export default async function KordinatorAbsensi({
   searchParams,
@@ -16,7 +16,11 @@ export default async function KordinatorAbsensi({
   const month = searchParams?.month || monthKeyNow();
   const { technicians, records, summaries } = await getAttendancePageData(month);
 
-  const target = targetWorkDays(month);
+  const target = teamTargetWorkDays(
+    month,
+    technicians.map((t) => t.id),
+    records
+  );
   const totalHariKerjaTim = technicians.reduce((a, t) => a + (summaries[t.id]?.H || 0), 0);
   const rataKehadiran = technicians.length
     ? Math.round(technicians.reduce((a, t) => a + (summaries[t.id]?.pct || 0), 0) / technicians.length)

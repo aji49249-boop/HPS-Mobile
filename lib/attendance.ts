@@ -67,6 +67,26 @@ export function isSunday(monthKey: string, day: number): boolean {
   return new Date(year, month - 1, day).getDay() === 0;
 }
 
+// Target Hari Kerja TIM (dipakai di kartu ringkasan atas): sama seperti targetWorkDays, tapi hari
+// yang ditandai Libur untuk SEMUA teknisi aktif (mis. libur nasional seperti 25 Desember) ikut
+// dikurangi juga — jadi tidak hanya hari Minggu.
+export function teamTargetWorkDays(
+  monthKey: string,
+  technicianIds: string[],
+  records: Record<string, Record<number, AttendanceStatusCode>>
+): number {
+  const base = targetWorkDays(monthKey);
+  if (technicianIds.length === 0) return base;
+  const n = daysInMonth(monthKey);
+  let holidayDays = 0;
+  for (let d = 1; d <= n; d++) {
+    if (isSunday(monthKey, d)) continue; // sudah terhitung di base
+    const allLibur = technicianIds.every((id) => records[id]?.[d] === "LIBUR");
+    if (allLibur) holidayDays++;
+  }
+  return Math.max(0, base - holidayDays);
+}
+
 // Tanggal (hari ke-`day` pada `monthKey`) sebagai Date UTC tengah malam — dipakai sebagai kunci
 // unik di database (kolom `date` di model Attendance).
 export function dateForDay(monthKey: string, day: number): Date {

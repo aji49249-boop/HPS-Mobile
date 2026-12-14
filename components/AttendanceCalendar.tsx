@@ -10,7 +10,7 @@ import {
   isSunday,
   monthLabel,
   recentMonthOptions,
-  targetWorkDays,
+  teamTargetWorkDays,
 } from "@/lib/attendance";
 
 type Technician = {
@@ -36,8 +36,14 @@ export default function AttendanceCalendar({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [pendingCell, setPendingCell] = useState<string | null>(null);
+  const [holidayDay, setHolidayDay] = useState(1);
+  const [markingHoliday, setMarkingHoliday] = useState(false);
   const n = daysInMonth(month);
-  const target = targetWorkDays(month);
+  const target = teamTargetWorkDays(
+    month,
+    technicians.map((t) => t.id),
+    records
+  );
 
   function techLabel(t: Technician) {
     return t.plate ? `${t.name} · ${t.plate}` : t.name;
@@ -63,6 +69,20 @@ export default function AttendanceCalendar({
   async function handleMarkToday() {
     await fetch("/api/attendance/mark-today", { method: "POST" });
     startTransition(() => router.refresh());
+  }
+
+  async function handleMarkHoliday() {
+    setMarkingHoliday(true);
+    try {
+      await fetch("/api/attendance/mark-holiday", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ month, day: holidayDay }),
+      });
+    } finally {
+      setMarkingHoliday(false);
+      startTransition(() => router.refresh());
+    }
   }
 
   function handleMonthChange(e: React.ChangeEvent<HTMLSelectElement>) {
@@ -108,6 +128,43 @@ export default function AttendanceCalendar({
               ✓ Tandai Hadir Semua — Hari Ini
             </button>
           </div>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            flexWrap: "wrap",
+            padding: "8px 10px",
+            marginBottom: 12,
+            background: "var(--input-bg)",
+            borderRadius: "var(--radius-sm, 8px)",
+          }}
+        >
+          <span style={{ fontSize: 12, color: "var(--text-muted)" }}>🎌 Libur nasional / cuti bersama:</span>
+          <select
+            className="input"
+            style={{ width: 90 }}
+            value={holidayDay}
+            onChange={(e) => setHolidayDay(Number(e.target.value))}
+          >
+            {Array.from({ length: n }, (_, i) => i + 1).map((d) => (
+              <option key={d} value={d}>
+                Tgl {d}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn text-xs"
+            disabled={markingHoliday || isPending}
+            onClick={handleMarkHoliday}
+          >
+            Tandai Libur Semua Teknisi
+          </button>
+          <span style={{ fontSize: 11, color: "var(--text-faint)" }}>
+            Menandai semua teknisi Libur di satu tanggal (mis. 25 Des) — otomatis mengurangi Target Hari Kerja Tim.
+          </span>
         </div>
         <p className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>
           Pilih status langsung dari dropdown pada tiap tanggal — tidak perlu klik berkali-kali. Kolom merah = hari
