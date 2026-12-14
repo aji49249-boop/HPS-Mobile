@@ -3,12 +3,16 @@ import { prisma } from "@/lib/prisma";
 import AppShell from "@/components/AppShell";
 import ReportReview from "@/components/ReportReview";
 import StatCard from "@/components/StatCard";
+import JobsBarChart from "@/components/JobsBarChart";
+import { buildJobCountsByTechDay, earliestWindowStart, last7DaysJakarta } from "@/lib/jobsChart";
 
 export default async function ApprovalPage({ role }: { role: "KORDINATOR" | "ADMIN" }) {
   const session = await auth();
   const user = session!.user as any;
 
-  const [pendingReports, approvedCount, rejectedRecently] = await Promise.all([
+  const days = last7DaysJakarta();
+
+  const [pendingReports, approvedCount, rejectedRecently, technicians, recentTasks] = await Promise.all([
     prisma.report.findMany({
       where: { status: "PENDING" },
       include: {
@@ -20,7 +24,18 @@ export default async function ApprovalPage({ role }: { role: "KORDINATOR" | "ADM
     }),
     prisma.report.count({ where: { status: "APPROVED" } }),
     prisma.task.count({ where: { status: "IN_PROGRESS" } }),
+    prisma.user.findMany({
+      where: { role: "HPS", active: true },
+      orderBy: { hpsNumber: "asc" },
+      select: { id: true, name: true, plate: true },
+    }),
+    prisma.task.findMany({
+      where: { scheduledDate: { gte: earliestWindowStart() } },
+      select: { assignedToId: true, scheduledDate: true },
+    }),
   ]);
+
+  const countsByTechDay = buildJobCountsByTechDay(recentTasks, days);
 
   return (
     <AppShell
@@ -45,6 +60,8 @@ export default async function ApprovalPage({ role }: { role: "KORDINATOR" | "ADM
           <ReportReview key={r.id} report={r} />
         ))}
       </div>
+
+      <JobsBarChart technicians={technicians} days={days} countsByTechDay={countsByTechDay} />
     </AppShell>
   );
 }
