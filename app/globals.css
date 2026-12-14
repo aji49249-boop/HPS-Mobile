@@ -234,6 +234,26 @@ body {
   font-weight: 700;
 }
 
+.att-cell {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  border: 1px solid var(--card-border);
+  background: var(--input-bg);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+  color: var(--text-faint);
+}
+.att-cell:hover {
+  filter: brightness(1.15);
+}
+.att-cell:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
 .label {
   display: block;
   font-size: 0.72rem;

@@ -27,6 +27,15 @@ enum ReportStatus {
   REJECTED
 }
 
+enum AttendanceStatus {
+  HADIR
+  IZIN
+  SAKIT
+  ALPHA
+  LIBUR
+  CUTI
+}
+
 model User {
   id         String   @id @default(cuid())
   username   String   @unique
@@ -43,6 +52,7 @@ model User {
   submittedReports Report[] @relation("SubmittedReports")
   reviewedReports  Report[] @relation("ReviewedReports")
   sparepartStocks  SparepartStock[]
+  attendances      Attendance[]
 }
 
 model Customer {
@@ -176,6 +186,20 @@ model Report {
   reviewedAt    DateTime?
 
   createdAt     DateTime     @default(now())
+}
+
+// Absensi harian teknisi HPS — dipakai Kordinator/Admin untuk menghitung
+// performa & jumlah hari kerja di akhir bulan. Satu baris per teknisi per tanggal.
+model Attendance {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime         // disimpan sebagai tanggal (00:00 UTC) mewakili satu hari
+  status    AttendanceStatus
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@unique([userId, date])
 }
 
 model AppConfig {
