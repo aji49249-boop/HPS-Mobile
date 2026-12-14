@@ -3,6 +3,15 @@
 
 export type AttendanceStatusCode = "HADIR" | "IZIN" | "SAKIT" | "ALPHA" | "LIBUR" | "CUTI";
 
+// Target unit pekerjaan yang diharapkan selesai per teknisi per hari dia benar-benar Hadir.
+export const UNIT_TARGET_PER_DAY = 3.5;
+
+// Target Unit = UNIT_TARGET_PER_DAY x jumlah hari Hadir (hariH) saja — hari Izin/Sakit/Alpha/Libur/Cuti
+// atau hari besar tidak dihitung targetnya; piket hari Minggu yang ditandai Hadir ikut terhitung.
+export function unitTargetFromHadir(hadirDays: number): number {
+  return Math.round(hadirDays * UNIT_TARGET_PER_DAY * 10) / 10;
+}
+
 export const ATTENDANCE_STATUS: Record<
   AttendanceStatusCode,
   { label: string; short: string; color: string }

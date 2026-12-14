@@ -11,6 +11,7 @@ import {
   monthLabel,
   recentMonthOptions,
   teamTargetWorkDays,
+  unitTargetFromHadir,
 } from "@/lib/attendance";
 
 type Technician = {
@@ -26,12 +27,14 @@ export default function AttendanceCalendar({
   technicians,
   records,
   summaries,
+  unitsCompleted,
 }: {
   basePath: string; // mis. "/dashboard/kordinator/absensi" atau "/dashboard/admin/absensi"
   month: string; // "YYYY-MM"
   technicians: Technician[];
   records: Record<string, Record<number, AttendanceStatusCode>>; // userId -> day -> status
   summaries: Record<string, AttendanceSummary>; // userId -> ringkasan
+  unitsCompleted: Record<string, number>; // userId -> jumlah Work Order DONE bulan ini
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -168,7 +171,10 @@ export default function AttendanceCalendar({
         </div>
         <p className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>
           Pilih status langsung dari dropdown pada tiap tanggal — tidak perlu klik berkali-kali. Kolom merah = hari
-          Minggu (libur).
+          Minggu (libur). Tiga kolom di ujung kanan (Target Unit / Unit Dikerjakan / Pencapaian) dihitung otomatis
+          per teknisi: Target Unit = {unitTargetFromHadir(1)} unit/hari × jumlah hari dia benar-benar Hadir saja
+          (hari Izin/Sakit/Alpha/Libur/Cuti/hari besar tidak dihitung; kalau piket hari Minggu dan ditandai Hadir,
+          ikut dihitung), Unit Dikerjakan = jumlah Work Order yang sudah selesai (DONE) bulan ini.
         </p>
         <div style={{ overflowX: "auto" }}>
           <table className="data-table" style={{ fontSize: 11 }}>
@@ -188,6 +194,11 @@ export default function AttendanceCalendar({
                     {d}
                   </th>
                 ))}
+                <th style={{ textAlign: "center", padding: "4px 6px", fontSize: 10, borderLeft: "1px solid var(--card-border)" }}>
+                  Target Unit
+                </th>
+                <th style={{ textAlign: "center", padding: "4px 6px", fontSize: 10 }}>Unit Dikerjakan</th>
+                <th style={{ textAlign: "center", padding: "4px 6px", fontSize: 10 }}>Pencapaian</th>
               </tr>
             </thead>
             <tbody>
@@ -229,11 +240,35 @@ export default function AttendanceCalendar({
                       </td>
                     );
                   })}
+                  {(() => {
+                    const s = summaries[t.id];
+                    const hadir = s?.H || 0;
+                    const unitTarget = unitTargetFromHadir(hadir);
+                    const unitDone = unitsCompleted[t.id] || 0;
+                    const unitPct = unitTarget ? Math.round((unitDone / unitTarget) * 100) : 0;
+                    const pctColor =
+                      unitPct >= 90 ? "var(--c-green)" : unitPct >= 75 ? "var(--warning)" : "var(--danger)";
+                    return (
+                      <>
+                        <td
+                          style={{
+                            textAlign: "center",
+                            fontWeight: 700,
+                            borderLeft: "1px solid var(--card-border)",
+                          }}
+                        >
+                          {unitTarget}
+                        </td>
+                        <td style={{ textAlign: "center", fontWeight: 700 }}>{unitDone}</td>
+                        <td style={{ textAlign: "center", fontWeight: 800, color: pctColor }}>{unitPct}%</td>
+                      </>
+                    );
+                  })()}
                 </tr>
               ))}
               {technicians.length === 0 && (
                 <tr>
-                  <td colSpan={n + 1} style={{ color: "var(--text-muted)" }}>
+                  <td colSpan={n + 4} style={{ color: "var(--text-muted)" }}>
                     Belum ada teknisi aktif.
                   </td>
                 </tr>

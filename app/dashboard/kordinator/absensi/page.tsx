@@ -14,7 +14,7 @@ export default async function KordinatorAbsensi({
   const user = session!.user as any;
 
   const month = searchParams?.month || monthKeyNow();
-  const { technicians, records, summaries } = await getAttendancePageData(month);
+  const { technicians, records, summaries, unitsCompleted } = await getAttendancePageData(month);
 
   const target = teamTargetWorkDays(
     month,
@@ -61,6 +61,7 @@ export default async function KordinatorAbsensi({
         technicians={technicians}
         records={records}
         summaries={summaries}
+        unitsCompleted={unitsCompleted}
       />
     </AppShell>
   );
