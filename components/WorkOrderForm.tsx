@@ -126,7 +126,7 @@ export default function WorkOrderForm({
   }, [catalogTab, catalogQuery, katalogKategori]);
 
   const subtotalJasa = useMemo(
-    () => cart.filter((i) => i.type === "jasa").reduce((s, i) => s + i.price * i.qty, 0),
+    () => cart.filter((i) => i.type === "jasa" || i.type === "jasaKatalog").reduce((s, i) => s + i.price * i.qty, 0),
     [cart]
   );
   const subtotalPart = useMemo(
