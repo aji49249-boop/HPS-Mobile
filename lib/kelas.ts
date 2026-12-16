@@ -11,7 +11,7 @@ export const KELAS_ORDER: Kelas[] = [
   "BUILT_UP",
 ];
 
-export const KELAS_LABEL: Record<Kelas, string> = {
+export const KELAS_LABEL: Record<string, string> = {
   LOW_COST: "Low Cost",
   ECONOMY: "Economy",
   STANDARD: "Standard",
