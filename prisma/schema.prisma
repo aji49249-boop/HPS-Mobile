@@ -131,6 +131,7 @@ model JasaKatalog {
   flatRate         Float      @default(0) // jam kerja
   difficultyFactor Float      @default(1)
   luxuryFactorCode Int        @default(1) // kode 1-8, dicocokkan ke tabel LuxuryFactor
+  hargaLangsung    Int? // kalau diisi, dipakai sebagai harga jual langsung (tidak dikali Kelas), mis. utk kategori OPL
   active           Boolean    @default(true)
   createdAt        DateTime   @default(now())
   usages           TaskJasa[]

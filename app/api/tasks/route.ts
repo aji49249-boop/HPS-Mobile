@@ -78,7 +78,8 @@ export async function POST(req: NextRequest) {
     vehicleId ? prisma.vehicle.findUnique({ where: { id: vehicleId } }) : Promise.resolve(null),
   ]);
 
-  if (katalogList.length > 0 && !vehicle?.kelas) {
+  const butuhKelasDulu = katalogMaster.some((k) => k.hargaLangsung == null);
+  if (butuhKelasDulu && !vehicle?.kelas) {
     return NextResponse.json(
       { error: "Kendaraan belum punya Kelas — isi dulu Kelas kendaraannya di menu Pelanggan sebelum pakai Jasa Flat Rate." },
       { status: 400 }
@@ -87,7 +88,7 @@ export async function POST(req: NextRequest) {
 
   const katalogHarga = new Map<string, number>();
   for (const k of katalogMaster) {
-    katalogHarga.set(k.id, vehicle?.kelas ? hitungHargaJasaKatalog(k, vehicle.kelas) : 0);
+    katalogHarga.set(k.id, hitungHargaJasaKatalog(k, vehicle?.kelas ?? null));
   }
 
   const subtotalJasa =

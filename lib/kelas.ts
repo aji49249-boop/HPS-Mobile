@@ -102,15 +102,25 @@ export type JasaKatalogLike = {
   flatRate: number;
   difficultyFactor: number;
   luxuryFactorCode: number;
+  hargaLangsung?: number | null;
 };
 
 /**
  * Hitung harga jasa dari katalog Flat Rate untuk Kelas mobil tertentu.
- * Harga = FlatRate(jam) x HargaPerJam(Kelas) x DifficultyFactor x RasioLuxuryFactor
+ * Kalau item punya hargaLangsung (harga jual langsung, mis. dari kategori OPL), harga itu
+ * dipakai apa adanya tanpa dikali Kelas — tidak butuh Kelas mobil sama sekali.
+ * Kalau tidak, Harga = FlatRate(jam) x HargaPerJam(Kelas) x DifficultyFactor x RasioLuxuryFactor
  */
-export function hitungHargaJasaKatalog(item: JasaKatalogLike, kelas: Kelas): number {
+export function hitungHargaJasaKatalog(item: JasaKatalogLike, kelas: Kelas | null): number {
+  if (item.hargaLangsung != null) return Math.round(item.hargaLangsung);
+  if (!kelas) throw new Error("Kelas mobil belum diisi untuk item flat rate ini.");
   const hargaKelas = KELAS_HARGA_PER_JAM[kelas];
   const luxuryRatio = LUXURY_FACTOR_RATIO[item.luxuryFactorCode] ?? 1;
   const harga = item.flatRate * hargaKelas * item.difficultyFactor * luxuryRatio;
   return Math.round(harga);
+}
+
+/** True kalau item butuh Kelas mobil untuk dihitung (bukan harga langsung). */
+export function butuhKelas(item: Pick<JasaKatalogLike, "hargaLangsung">): boolean {
+  return item.hargaLangsung == null;
 }

@@ -12,6 +12,7 @@ type JasaKatalogSeed = {
   flatRate: number;
   difficultyFactor: number;
   luxuryFactorCode: number;
+  hargaLangsung?: number | null;
 };
 
 function loadJasaKatalogSeed(): JasaKatalogSeed[] {

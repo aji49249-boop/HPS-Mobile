@@ -15,6 +15,7 @@ type JasaKatalogItem = {
   flatRate: number;
   difficultyFactor: number;
   luxuryFactorCode: number;
+  hargaLangsung: number | null;
 };
 type Sparepart = { id: string; name: string; code?: string | null; price: number; stocks: { userId: string; qty: number }[] };
 
@@ -25,6 +26,7 @@ function technicianLabel(t: Technician) {
 // Kategori jasa Flat Rate (= "Group Counter Description" di sistem Toyota), diurutkan
 // dari yang paling sering dipakai di bengkel HPS.
 const JASA_KATEGORI = [
+  "OPL",
   "MAINTENANCE",
   "BRAKE",
   "SUSPENSION",
@@ -161,8 +163,8 @@ export default function WorkOrderForm({
   }
 
   function addKatalogToCart(item: JasaKatalogItem) {
-    if (!selectedKelas) return;
-    const price = hitungHargaJasaKatalog(item, selectedKelas as any);
+    if (item.hargaLangsung == null && !selectedKelas) return;
+    const price = hitungHargaJasaKatalog(item, item.hargaLangsung == null ? (selectedKelas as any) : null);
     setCart((prev) => {
       const key = `jasaKatalog-${item.id}`;
       const existing = prev.find((i) => i.key === key);
@@ -639,8 +641,8 @@ export default function WorkOrderForm({
           <>
             <p className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>
               {selectedKelas
-                ? `Harga dihitung otomatis untuk Kelas kendaraan: ${KELAS_LABEL[selectedKelas as any] ?? selectedKelas}.`
-                : "Pilih pelanggan & kendaraan yang sudah punya Kelas dulu untuk melihat harga Flat Rate."}
+                ? `Harga Flat Rate dihitung otomatis untuk Kelas kendaraan: ${KELAS_LABEL[selectedKelas as any] ?? selectedKelas}. Kategori OPL dengan harga jual langsung tidak terpengaruh Kelas.`
+                : "Pilih pelanggan & kendaraan yang sudah punya Kelas dulu untuk melihat harga Flat Rate (kategori OPL dengan harga jual langsung tetap bisa dipakai tanpa Kelas)."}
             </p>
             {katalogLoading && (
               <p className="text-xs py-3" style={{ color: "var(--text-faint)" }}>
@@ -674,7 +676,9 @@ export default function WorkOrderForm({
                   </thead>
                   <tbody>
                     {katalogResults.map((item, idx) => {
-                      const price = selectedKelas ? hitungHargaJasaKatalog(item, selectedKelas as any) : null;
+                      const isLangsung = item.hargaLangsung != null;
+                      const canShow = isLangsung || !!selectedKelas;
+                      const price = canShow ? hitungHargaJasaKatalog(item, isLangsung ? null : (selectedKelas as any)) : null;
                       return (
                         <tr key={item.id}>
                           <td className="py-1.5 pr-2" style={{ color: "var(--text-faint)" }}>
@@ -684,14 +688,14 @@ export default function WorkOrderForm({
                             {item.kategori || "Lainnya"}
                           </td>
                           <td className="py-1.5 pr-2">{item.nama}</td>
-                          <td className="py-1.5 pr-2 text-right">{item.flatRate} jam</td>
+                          <td className="py-1.5 pr-2 text-right">{isLangsung ? "Harga langsung" : `${item.flatRate} jam`}</td>
                           <td className="py-1.5 pr-2 text-right font-semibold" style={{ color: "var(--text)" }}>
                             {price !== null ? formatRupiah(price) : "-"}
                           </td>
                           <td className="py-1.5 pr-2 text-right">
                             <button
                               onClick={() => addKatalogToCart(item)}
-                              disabled={!selectedKelas}
+                              disabled={!canShow}
                               className="btn-secondary text-xs"
                             >
                               + Tambah

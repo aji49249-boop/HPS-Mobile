@@ -61,10 +61,10 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       } else if (type === "jasaKatalog") {
         const item = await tx.jasaKatalog.findUnique({ where: { id } });
         if (!item) throw new Error("Jasa katalog tidak ditemukan");
-        if (!task.vehicle?.kelas) {
+        if (item.hargaLangsung == null && !task.vehicle?.kelas) {
           throw new Error("Kendaraan pada Work Order ini belum punya Kelas — isi dulu Kelas kendaraannya di menu Pelanggan.");
         }
-        const harga = hitungHargaJasaKatalog(item, task.vehicle.kelas);
+        const harga = hitungHargaJasaKatalog(item, task.vehicle?.kelas ?? null);
         await tx.taskJasa.create({
           data: {
             taskId: task.id,
