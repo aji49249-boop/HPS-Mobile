@@ -78,7 +78,7 @@ export default function WorkOrderForm({
   const [discount, setDiscount] = useState("0");
   const [ppnEnabled, setPpnEnabled] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [catalogTab, setCatalogTab] = useState<"jasa" | "jasaKatalog" | "sparepart">("jasa");
+  const [catalogTab, setCatalogTab] = useState<"jasaKatalog" | "sparepart">("jasaKatalog");
   const [catalogQuery, setCatalogQuery] = useState("");
   const [katalogKategori, setKatalogKategori] = useState("");
   const [katalogResults, setKatalogResults] = useState<JasaKatalogItem[]>([]);
@@ -95,6 +95,7 @@ export default function WorkOrderForm({
   const [ncError, setNcError] = useState("");
   const [ncLoading, setNcLoading] = useState(false);
 
+  const jasaKunjungan = jasaList.find((j) => j.name.toLowerCase().includes("kunjungan"));
   const selectedCustomer = customers.find((c) => c.id === customerId);
   const selectedVehicle = selectedCustomer?.vehicles.find((v) => v.id === vehicleId) || null;
   const selectedKelas = (selectedVehicle?.kelas as any) || null;
@@ -284,7 +285,7 @@ export default function WorkOrderForm({
     );
   }
 
-  const catalogRaw = catalogTab === "jasa" ? jasaList : catalogTab === "sparepart" ? sparepartList : [];
+  const catalogRaw = catalogTab === "sparepart" ? sparepartList : [];
   const catalog = catalogQuery.trim()
     ? catalogRaw.filter((item: any) => {
         const q = catalogQuery.trim().toLowerCase();
@@ -554,20 +555,20 @@ export default function WorkOrderForm({
 
       {/* Katalog Jasa & Part */}
       <div className="card mt-4">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
           <p className="text-sm font-semibold">🧰 Katalog Jasa & Part</p>
-          <div className="flex gap-1">
-            <button
-              onClick={() => { setCatalogTab("jasa"); setCatalogQuery(""); }}
-              className="text-xs px-3 py-1.5 rounded-lg font-semibold"
-              style={
-                catalogTab === "jasa"
-                  ? { background: "var(--input-bg)", color: "var(--text)", border: "2px solid var(--accent)" }
-                  : { background: "var(--input-bg)", color: "var(--text-muted)" }
-              }
-            >
-              Jasa Tersedia
-            </button>
+          <div className="flex items-center gap-2">
+            {jasaKunjungan && (
+              <button
+                type="button"
+                onClick={() => addToCart("jasa", jasaKunjungan)}
+                className="text-xs px-3 py-1.5 rounded-lg font-semibold"
+                style={{ background: "var(--input-bg)", color: "var(--text)", border: "1px dashed var(--accent)" }}
+              >
+                + Jasa Kunjungan ({formatRupiah(jasaKunjungan.price)})
+              </button>
+            )}
+            <div className="flex gap-1">
             <button
               onClick={() => { setCatalogTab("jasaKatalog"); setCatalogQuery(""); }}
               className="text-xs px-3 py-1.5 rounded-lg font-semibold"
@@ -590,6 +591,7 @@ export default function WorkOrderForm({
             >
               Sparepart Tersedia
             </button>
+            </div>
           </div>
         </div>
 
@@ -620,9 +622,7 @@ export default function WorkOrderForm({
             type="text"
             value={catalogQuery}
             onChange={(e) => setCatalogQuery(e.target.value)}
-            placeholder={
-              catalogTab === "jasa" ? "🔍 Cari nama jasa..." : "🔍 Cari nama atau kode sparepart..."
-            }
+            placeholder="🔍 Cari nama atau kode sparepart..."
             className="input mb-3"
           />
         )}
@@ -732,7 +732,7 @@ export default function WorkOrderForm({
                     )}
                   </div>
                   <button
-                    onClick={() => addToCart(catalogTab as "jasa" | "sparepart", item)}
+                    onClick={() => addToCart("sparepart", item)}
                     className="btn-secondary text-xs"
                   >
                     + Tambah
