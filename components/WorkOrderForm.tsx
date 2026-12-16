@@ -22,6 +22,25 @@ function technicianLabel(t: Technician) {
   return t.plate ? `${t.name} · ${t.plate}` : t.name;
 }
 
+// Kategori jasa Flat Rate (= "Group Counter Description" di sistem Toyota), diurutkan
+// dari yang paling sering dipakai di bengkel HPS.
+const JASA_KATEGORI = [
+  "MAINTENANCE",
+  "BRAKE",
+  "SUSPENSION",
+  "STEERING",
+  "ENGINE ELECTRICAL",
+  "BODY ELECTRICAL",
+  "ENGINE COMPONEN",
+  "COOLING SYSTEM",
+  "FUEL SYSTEM",
+  "EXHAUST SYSTEM",
+  "POWER TRAIN",
+  "BODY EKSTERIOR",
+  "BODY REPAIR GC",
+  "WARRANTY",
+];
+
 type CartItem = {
   key: string;
   type: "jasa" | "jasaKatalog" | "sparepart";
@@ -61,6 +80,7 @@ export default function WorkOrderForm({
   const [cart, setCart] = useState<CartItem[]>([]);
   const [catalogTab, setCatalogTab] = useState<"jasa" | "jasaKatalog" | "sparepart">("jasa");
   const [catalogQuery, setCatalogQuery] = useState("");
+  const [katalogKategori, setKatalogKategori] = useState("");
   const [katalogResults, setKatalogResults] = useState<JasaKatalogItem[]>([]);
   const [katalogLoading, setKatalogLoading] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -80,23 +100,27 @@ export default function WorkOrderForm({
   const selectedKelas = (selectedVehicle?.kelas as any) || null;
 
   // Cari di katalog Jasa Flat Rate Toyota lewat API (datanya ribuan baris, tidak di-load semua).
+  // Bisa cari lewat Kategori (dropdown) saja, teks Uraian Pekerjaan saja, atau dua-duanya.
   useEffect(() => {
     if (catalogTab !== "jasaKatalog") return;
     const q = catalogQuery.trim();
-    if (q.length < 2) {
+    if (q.length < 2 && !katalogKategori) {
       setKatalogResults([]);
       return;
     }
     setKatalogLoading(true);
     const timer = setTimeout(() => {
-      fetch(`/api/jasa-katalog?q=${encodeURIComponent(q)}`)
+      const params = new URLSearchParams();
+      if (q.length >= 2) params.set("q", q);
+      if (katalogKategori) params.set("kategori", katalogKategori);
+      fetch(`/api/jasa-katalog?${params.toString()}`)
         .then((r) => r.json())
         .then((data) => setKatalogResults(Array.isArray(data) ? data : []))
         .catch(() => setKatalogResults([]))
         .finally(() => setKatalogLoading(false));
     }, 350);
     return () => clearTimeout(timer);
-  }, [catalogTab, catalogQuery]);
+  }, [catalogTab, catalogQuery, katalogKategori]);
 
   const subtotalJasa = useMemo(
     () => cart.filter((i) => i.type === "jasa").reduce((s, i) => s + i.price * i.qty, 0),
@@ -569,19 +593,39 @@ export default function WorkOrderForm({
           </div>
         </div>
 
-        <input
-          type="text"
-          value={catalogQuery}
-          onChange={(e) => setCatalogQuery(e.target.value)}
-          placeholder={
-            catalogTab === "jasa"
-              ? "🔍 Cari nama jasa..."
-              : catalogTab === "jasaKatalog"
-              ? "🔍 Cari jasa Flat Rate Toyota (min. 2 huruf)..."
-              : "🔍 Cari nama atau kode sparepart..."
-          }
-          className="input mb-3"
-        />
+        {catalogTab === "jasaKatalog" ? (
+          <div className="grid sm:grid-cols-[1fr_1fr] gap-2 mb-3">
+            <select
+              value={katalogKategori}
+              onChange={(e) => setKatalogKategori(e.target.value)}
+              className="input"
+            >
+              <option value="">- Semua Kategori -</option>
+              {JASA_KATEGORI.map((k) => (
+                <option key={k} value={k}>
+                  {k}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={catalogQuery}
+              onChange={(e) => setCatalogQuery(e.target.value)}
+              placeholder="🔍 Cari Uraian Pekerjaan (min. 2 huruf)..."
+              className="input"
+            />
+          </div>
+        ) : (
+          <input
+            type="text"
+            value={catalogQuery}
+            onChange={(e) => setCatalogQuery(e.target.value)}
+            placeholder={
+              catalogTab === "jasa" ? "🔍 Cari nama jasa..." : "🔍 Cari nama atau kode sparepart..."
+            }
+            className="input mb-3"
+          />
+        )}
 
         {catalogTab === "sparepart" && (
           <p className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>
@@ -598,51 +642,68 @@ export default function WorkOrderForm({
                 ? `Harga dihitung otomatis untuk Kelas kendaraan: ${KELAS_LABEL[selectedKelas as any] ?? selectedKelas}.`
                 : "Pilih pelanggan & kendaraan yang sudah punya Kelas dulu untuk melihat harga Flat Rate."}
             </p>
-            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2">
-              {katalogLoading && (
-                <p className="text-xs" style={{ color: "var(--text-faint)" }}>
-                  Mencari...
-                </p>
-              )}
-              {!katalogLoading && catalogQuery.trim().length < 2 && (
-                <p className="text-xs" style={{ color: "var(--text-faint)" }}>
-                  Ketik minimal 2 huruf untuk mencari jasa (katalog berisi ribuan jenis jasa resmi Toyota).
-                </p>
-              )}
-              {!katalogLoading && catalogQuery.trim().length >= 2 && katalogResults.length === 0 && (
-                <p className="text-xs" style={{ color: "var(--text-faint)" }}>
+            {katalogLoading && (
+              <p className="text-xs py-3" style={{ color: "var(--text-faint)" }}>
+                Mencari...
+              </p>
+            )}
+            {!katalogLoading && catalogQuery.trim().length < 2 && !katalogKategori && (
+              <p className="text-xs py-3" style={{ color: "var(--text-faint)" }}>
+                Pilih Kategori atau ketik minimal 2 huruf Uraian Pekerjaan untuk mencari (katalog berisi ribuan jenis jasa resmi Toyota).
+              </p>
+            )}
+            {!katalogLoading &&
+              (catalogQuery.trim().length >= 2 || katalogKategori) &&
+              katalogResults.length === 0 && (
+                <p className="text-xs py-3" style={{ color: "var(--text-faint)" }}>
                   Tidak ada jasa yang cocok.
                 </p>
               )}
-              {!katalogLoading &&
-                katalogResults.map((item) => {
-                  const price = selectedKelas ? hitungHargaJasaKatalog(item, selectedKelas as any) : null;
-                  return (
-                    <div
-                      key={item.id}
-                      className="rounded-lg border p-2.5 flex items-center justify-between"
-                      style={{ borderColor: "var(--card-border)" }}
-                    >
-                      <div>
-                        <p className="text-xs font-medium">{item.nama}</p>
-                        <p className="text-xs" style={{ color: "var(--text-faint)" }}>
-                          {item.kategori} &middot; {item.flatRate} jam
-                        </p>
-                        <p className="text-xs" style={{ color: "var(--accent)" }}>
-                          {price !== null ? formatRupiah(price) : "- (pilih kendaraan dg Kelas)"}
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => addKatalogToCart(item)}
-                        disabled={!selectedKelas}
-                        className="btn-secondary text-xs"
-                      >
-                        + Tambah
-                      </button>
-                    </div>
-                  );
-                })}
-            </div>
+            {!katalogLoading && katalogResults.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs data-table">
+                  <thead>
+                    <tr className="text-left">
+                      <th className="py-1.5 pr-2">No</th>
+                      <th className="py-1.5 pr-2">Kategori</th>
+                      <th className="py-1.5 pr-2">Uraian Pekerjaan</th>
+                      <th className="py-1.5 pr-2 text-right">Flat Rate</th>
+                      <th className="py-1.5 pr-2 text-right">Harga</th>
+                      <th className="py-1.5 pr-2"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {katalogResults.map((item, idx) => {
+                      const price = selectedKelas ? hitungHargaJasaKatalog(item, selectedKelas as any) : null;
+                      return (
+                        <tr key={item.id}>
+                          <td className="py-1.5 pr-2" style={{ color: "var(--text-faint)" }}>
+                            {idx + 1}
+                          </td>
+                          <td className="py-1.5 pr-2" style={{ color: "var(--text-faint)" }}>
+                            {item.kategori || "Lainnya"}
+                          </td>
+                          <td className="py-1.5 pr-2">{item.nama}</td>
+                          <td className="py-1.5 pr-2 text-right">{item.flatRate} jam</td>
+                          <td className="py-1.5 pr-2 text-right" style={{ color: "var(--accent)" }}>
+                            {price !== null ? formatRupiah(price) : "-"}
+                          </td>
+                          <td className="py-1.5 pr-2 text-right">
+                            <button
+                              onClick={() => addKatalogToCart(item)}
+                              disabled={!selectedKelas}
+                              className="btn-secondary text-xs"
+                            >
+                              + Tambah
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </>
         ) : (
           <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2">

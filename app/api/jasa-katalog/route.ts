@@ -3,27 +3,30 @@ import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/apiAuth";
 
 // GET: cari di katalog jasa resmi Toyota (Flat Rate). Datanya ribuan baris jadi
-// dicari lewat API (bukan di-load semua) — minimal 2 huruf biar hasilnya relevan.
+// dicari lewat API (bukan di-load semua). Bisa filter by kategori (Group Counter
+// Description) dan/atau cari teks nama jasa (Operation Description), mirip sistem
+// pencarian jasa Toyota. Kalau tidak ada filter/teks sama sekali, kembalikan kosong
+// biar tidak nge-load semua baris.
 export async function GET(req: NextRequest) {
   const { error } = await requireUser();
   if (error) return error;
 
   const { searchParams } = new URL(req.url);
   const q = (searchParams.get("q") || "").trim();
-  if (q.length < 2) {
+  const kategori = (searchParams.get("kategori") || "").trim();
+
+  if (q.length < 2 && !kategori) {
     return NextResponse.json([]);
   }
 
+  const where: any = { active: true };
+  if (kategori) where.kategori = kategori;
+  if (q.length >= 2) where.nama = { contains: q, mode: "insensitive" };
+
   const items = await prisma.jasaKatalog.findMany({
-    where: {
-      active: true,
-      OR: [
-        { nama: { contains: q, mode: "insensitive" } },
-        { kategori: { contains: q, mode: "insensitive" } },
-      ],
-    },
+    where,
     orderBy: [{ kategori: "asc" }, { nama: "asc" }],
-    take: 50,
+    take: 100,
   });
   return NextResponse.json(items);
 }
