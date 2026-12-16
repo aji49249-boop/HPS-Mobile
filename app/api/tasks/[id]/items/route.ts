@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/apiAuth";
+import { hitungHargaJasaKatalog } from "@/lib/kelas";
 
 const PPN_RATE = 0.11;
 
@@ -36,16 +37,16 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const { user, error } = await requireUser();
   if (error) return error;
 
-  const task = await prisma.task.findUnique({ where: { id: params.id } });
+  const task = await prisma.task.findUnique({ where: { id: params.id }, include: { vehicle: true } });
   if (!task) return NextResponse.json({ error: "Tugas tidak ditemukan" }, { status: 404 });
   if (!(await canModify(task, user))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const body = await req.json();
-  const { type, id, qty } = body; // type: 'jasa' | 'sparepart'
+  const { type, id, qty } = body; // type: 'jasa' | 'jasaKatalog' | 'sparepart'
   const quantity = Math.max(1, Number(qty) || 1);
-  if (type !== "jasa" && type !== "sparepart") {
+  if (type !== "jasa" && type !== "jasaKatalog" && type !== "sparepart") {
     return NextResponse.json({ error: "Tipe item tidak valid" }, { status: 400 });
   }
 
@@ -56,6 +57,22 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         if (!jasa) throw new Error("Jasa tidak ditemukan");
         await tx.taskJasa.create({
           data: { taskId: task.id, jasaId: jasa.id, qty: quantity, priceSnap: jasa.price },
+        });
+      } else if (type === "jasaKatalog") {
+        const item = await tx.jasaKatalog.findUnique({ where: { id } });
+        if (!item) throw new Error("Jasa katalog tidak ditemukan");
+        if (!task.vehicle?.kelas) {
+          throw new Error("Kendaraan pada Work Order ini belum punya Kelas — isi dulu Kelas kendaraannya di menu Pelanggan.");
+        }
+        const harga = hitungHargaJasaKatalog(item, task.vehicle.kelas);
+        await tx.taskJasa.create({
+          data: {
+            taskId: task.id,
+            jasaKatalogId: item.id,
+            namaSnap: item.nama,
+            qty: quantity,
+            priceSnap: harga,
+          },
         });
       } else {
         const part = await tx.sparepart.findUnique({ where: { id } });
@@ -77,7 +94,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const updated = await prisma.task.findUnique({
     where: { id: task.id },
-    include: { jasaItems: { include: { jasa: true } }, spareparts: { include: { sparepart: true } } },
+    include: { jasaItems: { include: { jasa: true, jasaKatalog: true } }, spareparts: { include: { sparepart: true } } },
   });
   return NextResponse.json(updated, { status: 201 });
 }
@@ -95,16 +112,16 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   }
 
   const { searchParams } = new URL(req.url);
-  const type = searchParams.get("type"); // 'jasa' | 'sparepart'
+  const type = searchParams.get("type"); // 'jasa' | 'jasaKatalog' | 'sparepart'
   const itemId = searchParams.get("itemId");
-  if (!itemId || (type !== "jasa" && type !== "sparepart")) {
+  if (!itemId || (type !== "jasa" && type !== "jasaKatalog" && type !== "sparepart")) {
     return NextResponse.json({ error: "Parameter tidak valid" }, { status: 400 });
   }
 
   let stockNote = "";
   try {
     await prisma.$transaction(async (tx) => {
-      if (type === "jasa") {
+      if (type === "jasa" || type === "jasaKatalog") {
         const item = await tx.taskJasa.findUnique({ where: { id: itemId } });
         if (!item || item.taskId !== task.id) throw new Error("Item tidak ditemukan");
         await tx.taskJasa.delete({ where: { id: itemId } });

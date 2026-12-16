@@ -3,6 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+const KELAS_OPTIONS: { value: string; label: string }[] = [
+  { value: "LOW_COST", label: "Low Cost" },
+  { value: "ECONOMY", label: "Economy" },
+  { value: "STANDARD", label: "Standard" },
+  { value: "MEDIUM_LUXURY", label: "Medium Luxury" },
+  { value: "COMMERCIAL", label: "Commercial" },
+  { value: "LUXURY", label: "Luxury" },
+  { value: "BUILT_UP", label: "Built Up / CBU" },
+];
 export default function CustomerManager({ customers }: { customers: any[] }) {
   const router = useRouter();
   const [openCustomer, setOpenCustomer] = useState(false);
@@ -49,6 +58,7 @@ export default function CustomerManager({ customers }: { customers: any[] }) {
         model: fd.get("model"),
         year: fd.get("year"),
         color: fd.get("color"),
+        kelas: fd.get("kelas") || undefined, // kosong = auto-tebak dari model di server
       }),
     });
     setLoading(false);
@@ -59,6 +69,15 @@ export default function CustomerManager({ customers }: { customers: any[] }) {
     }
     e.currentTarget.reset();
     setOpenVehicleFor(null);
+    router.refresh();
+  }
+
+  async function updateKelas(vehicleId: string, kelas: string) {
+    await fetch(`/api/vehicles/${vehicleId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kelas: kelas || null }),
+    });
     router.refresh();
   }
 
@@ -127,13 +146,28 @@ export default function CustomerManager({ customers }: { customers: any[] }) {
             {c.vehicles?.length > 0 && (
               <ul className="mt-2 text-xs space-y-1" style={{ color: "var(--text-muted)" }}>
                 {c.vehicles.map((v: any) => (
-                  <li key={v.id} className="flex items-center justify-between">
+                  <li key={v.id} className="flex items-center justify-between gap-2">
                     <span>
                       {v.model} &middot; {v.plateNumber} {v.year ? `(${v.year})` : ""}
                     </span>
-                    <button onClick={() => deleteVehicle(v.id)} className="underline" style={{ color: "var(--danger)" }}>
-                      hapus
-                    </button>
+                    <span className="flex items-center gap-2">
+                      <select
+                        value={v.kelas || ""}
+                        onChange={(e) => updateKelas(v.id, e.target.value)}
+                        className="input !py-0.5 !px-1 text-[11px]"
+                        title="Kelas mobil (dipakai utk hitung harga Flat Rate)"
+                      >
+                        <option value="">(Kelas belum diisi)</option>
+                        {KELAS_OPTIONS.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                      <button onClick={() => deleteVehicle(v.id)} className="underline" style={{ color: "var(--danger)" }}>
+                        hapus
+                      </button>
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -149,6 +183,14 @@ export default function CustomerManager({ customers }: { customers: any[] }) {
                 <input name="model" required placeholder="Model (mis. Avanza)" className="input" />
                 <input name="year" placeholder="Tahun" className="input" />
                 <input name="color" placeholder="Warna" className="input" />
+                <select name="kelas" className="input md:col-span-2" defaultValue="">
+                  <option value="">Kelas: Otomatis dari nama model</option>
+                  {KELAS_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      Kelas: {o.label}
+                    </option>
+                  ))}
+                </select>
                 <div className="md:col-span-4 flex gap-2">
                   <button type="submit" disabled={loading} className="btn-primary text-xs">
                     Simpan Kendaraan

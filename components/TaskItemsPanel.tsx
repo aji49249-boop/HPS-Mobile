@@ -65,7 +65,13 @@ export default function TaskItemsPanel({
   }
 
   const items = [
-    ...task.jasaItems.map((i: any) => ({ kind: "jasa" as const, id: i.id, name: i.jasa.name, qty: i.qty, price: i.priceSnap })),
+    ...task.jasaItems.map((i: any) => ({
+      kind: "jasa" as const,
+      id: i.id,
+      name: i.jasa?.name ?? i.jasaKatalog?.nama ?? i.namaSnap ?? "Jasa",
+      qty: i.qty,
+      price: i.priceSnap,
+    })),
     ...task.spareparts.map((i: any) => ({ kind: "sparepart" as const, id: i.id, name: i.sparepart.name, qty: i.qty, price: i.priceSnap })),
   ];
 

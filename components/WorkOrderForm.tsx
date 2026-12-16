@@ -1,12 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { KELAS_LABEL, hitungHargaJasaKatalog } from "@/lib/kelas";
 
 type Technician = { id: string; name: string; hpsNumber: number | null; plate: string | null };
-type VehicleLite = { id: string; plateNumber: string; model: string };
+type VehicleLite = { id: string; plateNumber: string; model: string; kelas: string | null };
 type CustomerLite = { id: string; name: string; phone?: string | null; vehicles: VehicleLite[] };
 type Jasa = { id: string; name: string; price: number };
+type JasaKatalogItem = {
+  id: string;
+  kategori: string;
+  nama: string;
+  flatRate: number;
+  difficultyFactor: number;
+  luxuryFactorCode: number;
+};
 type Sparepart = { id: string; name: string; code?: string | null; price: number; stocks: { userId: string; qty: number }[] };
 
 function technicianLabel(t: Technician) {
@@ -15,7 +24,7 @@ function technicianLabel(t: Technician) {
 
 type CartItem = {
   key: string;
-  type: "jasa" | "sparepart";
+  type: "jasa" | "jasaKatalog" | "sparepart";
   id: string;
   name: string;
   price: number;
@@ -50,8 +59,10 @@ export default function WorkOrderForm({
   const [discount, setDiscount] = useState("0");
   const [ppnEnabled, setPpnEnabled] = useState(false);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [catalogTab, setCatalogTab] = useState<"jasa" | "sparepart">("jasa");
+  const [catalogTab, setCatalogTab] = useState<"jasa" | "jasaKatalog" | "sparepart">("jasa");
   const [catalogQuery, setCatalogQuery] = useState("");
+  const [katalogResults, setKatalogResults] = useState<JasaKatalogItem[]>([]);
+  const [katalogLoading, setKatalogLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
@@ -65,6 +76,27 @@ export default function WorkOrderForm({
   const [ncLoading, setNcLoading] = useState(false);
 
   const selectedCustomer = customers.find((c) => c.id === customerId);
+  const selectedVehicle = selectedCustomer?.vehicles.find((v) => v.id === vehicleId) || null;
+  const selectedKelas = (selectedVehicle?.kelas as any) || null;
+
+  // Cari di katalog Jasa Flat Rate Toyota lewat API (datanya ribuan baris, tidak di-load semua).
+  useEffect(() => {
+    if (catalogTab !== "jasaKatalog") return;
+    const q = catalogQuery.trim();
+    if (q.length < 2) {
+      setKatalogResults([]);
+      return;
+    }
+    setKatalogLoading(true);
+    const timer = setTimeout(() => {
+      fetch(`/api/jasa-katalog?q=${encodeURIComponent(q)}`)
+        .then((r) => r.json())
+        .then((data) => setKatalogResults(Array.isArray(data) ? data : []))
+        .catch(() => setKatalogResults([]))
+        .finally(() => setKatalogLoading(false));
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [catalogTab, catalogQuery]);
 
   const subtotalJasa = useMemo(
     () => cart.filter((i) => i.type === "jasa").reduce((s, i) => s + i.price * i.qty, 0),
@@ -100,6 +132,19 @@ export default function WorkOrderForm({
         return prev.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i));
       }
       return [...prev, { key, type, id: item.id, name: item.name, price: item.price, qty: 1 }];
+    });
+  }
+
+  function addKatalogToCart(item: JasaKatalogItem) {
+    if (!selectedKelas) return;
+    const price = hitungHargaJasaKatalog(item, selectedKelas as any);
+    setCart((prev) => {
+      const key = `jasaKatalog-${item.id}`;
+      const existing = prev.find((i) => i.key === key);
+      if (existing) {
+        return prev.map((i) => (i.key === key ? { ...i, qty: i.qty + 1 } : i));
+      }
+      return [...prev, { key, type: "jasaKatalog", id: item.id, name: item.nama, price, qty: 1 }];
     });
   }
 
@@ -184,6 +229,9 @@ export default function WorkOrderForm({
       discount: discountValue,
       ppnEnabled,
       jasaItems: cart.filter((i) => i.type === "jasa").map((i) => ({ jasaId: i.id, qty: i.qty })),
+      jasaKatalogItems: cart
+        .filter((i) => i.type === "jasaKatalog")
+        .map((i) => ({ jasaKatalogId: i.id, qty: i.qty })),
       sparepartItems: cart
         .filter((i) => i.type === "sparepart")
         .map((i) => ({ sparepartId: i.id, qty: i.qty })),
@@ -212,7 +260,7 @@ export default function WorkOrderForm({
     );
   }
 
-  const catalogRaw = catalogTab === "jasa" ? jasaList : sparepartList;
+  const catalogRaw = catalogTab === "jasa" ? jasaList : catalogTab === "sparepart" ? sparepartList : [];
   const catalog = catalogQuery.trim()
     ? catalogRaw.filter((item: any) => {
         const q = catalogQuery.trim().toLowerCase();
@@ -349,10 +397,15 @@ export default function WorkOrderForm({
                 <option value="">- Pilih kendaraan -</option>
                 {selectedCustomer.vehicles.map((v) => (
                   <option key={v.id} value={v.id}>
-                    {v.model} ({v.plateNumber})
+                    {v.model} ({v.plateNumber}){v.kelas ? ` — ${KELAS_LABEL[v.kelas as any] ?? v.kelas}` : " — Kelas belum diisi"}
                   </option>
                 ))}
               </select>
+              {selectedVehicle && !selectedVehicle.kelas && (
+                <p className="text-xs mb-3" style={{ color: "var(--danger)" }}>
+                  Kendaraan ini belum punya Kelas — Jasa Flat Rate Toyota tidak bisa dipakai sebelum Kelas diisi (menu Pelanggan).
+                </p>
+              )}
             </>
           )}
 
@@ -492,6 +545,17 @@ export default function WorkOrderForm({
               Jasa Tersedia
             </button>
             <button
+              onClick={() => { setCatalogTab("jasaKatalog"); setCatalogQuery(""); }}
+              className="text-xs px-3 py-1.5 rounded-lg"
+              style={
+                catalogTab === "jasaKatalog"
+                  ? { background: "var(--accent)", color: "var(--accent-text-on)" }
+                  : { background: "var(--input-bg)", color: "var(--text-muted)" }
+              }
+            >
+              Jasa Flat Rate (Toyota)
+            </button>
+            <button
               onClick={() => { setCatalogTab("sparepart"); setCatalogQuery(""); }}
               className="text-xs px-3 py-1.5 rounded-lg"
               style={
@@ -512,6 +576,8 @@ export default function WorkOrderForm({
           placeholder={
             catalogTab === "jasa"
               ? "🔍 Cari nama jasa..."
+              : catalogTab === "jasaKatalog"
+              ? "🔍 Cari jasa Flat Rate Toyota (min. 2 huruf)..."
               : "🔍 Cari nama atau kode sparepart..."
           }
           className="input mb-3"
@@ -524,41 +590,97 @@ export default function WorkOrderForm({
               : "Pilih teknisi di kolom Data Pelanggan untuk melihat stok sparepart milik teknisi tersebut."}
           </p>
         )}
-        <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2">
-          {catalog.length === 0 && (
-            <p className="text-xs" style={{ color: "var(--text-faint)" }}>
-              Belum ada data. Tambahkan dari menu Sparepart & Jasa.
+
+        {catalogTab === "jasaKatalog" ? (
+          <>
+            <p className="text-xs mb-2" style={{ color: "var(--text-muted)" }}>
+              {selectedKelas
+                ? `Harga dihitung otomatis untuk Kelas kendaraan: ${KELAS_LABEL[selectedKelas as any] ?? selectedKelas}.`
+                : "Pilih pelanggan & kendaraan yang sudah punya Kelas dulu untuk melihat harga Flat Rate."}
             </p>
-          )}
-          {catalog.map((item: any) => {
-            const stock = catalogTab === "sparepart" ? stockForSelectedTechnician(item) : null;
-            return (
-              <div
-                key={item.id}
-                className="rounded-lg border p-2.5 flex items-center justify-between"
-                style={{ borderColor: "var(--card-border)" }}
-              >
-                <div>
-                  <p className="text-xs font-medium">{item.name}</p>
-                  <p className="text-xs" style={{ color: "var(--accent)" }}>
-                    {formatRupiah(item.price)}
-                  </p>
-                  {stock !== null && (
-                    <p className="text-xs" style={{ color: stock <= 3 ? "var(--danger)" : "var(--text-faint)" }}>
-                      Stok: {stock}
-                    </p>
-                  )}
-                </div>
-                <button
-                  onClick={() => addToCart(catalogTab, item)}
-                  className="btn-secondary text-xs"
+            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2">
+              {katalogLoading && (
+                <p className="text-xs" style={{ color: "var(--text-faint)" }}>
+                  Mencari...
+                </p>
+              )}
+              {!katalogLoading && catalogQuery.trim().length < 2 && (
+                <p className="text-xs" style={{ color: "var(--text-faint)" }}>
+                  Ketik minimal 2 huruf untuk mencari jasa (katalog berisi ribuan jenis jasa resmi Toyota).
+                </p>
+              )}
+              {!katalogLoading && catalogQuery.trim().length >= 2 && katalogResults.length === 0 && (
+                <p className="text-xs" style={{ color: "var(--text-faint)" }}>
+                  Tidak ada jasa yang cocok.
+                </p>
+              )}
+              {!katalogLoading &&
+                katalogResults.map((item) => {
+                  const price = selectedKelas ? hitungHargaJasaKatalog(item, selectedKelas as any) : null;
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-lg border p-2.5 flex items-center justify-between"
+                      style={{ borderColor: "var(--card-border)" }}
+                    >
+                      <div>
+                        <p className="text-xs font-medium">{item.nama}</p>
+                        <p className="text-xs" style={{ color: "var(--text-faint)" }}>
+                          {item.kategori} &middot; {item.flatRate} jam
+                        </p>
+                        <p className="text-xs" style={{ color: "var(--accent)" }}>
+                          {price !== null ? formatRupiah(price) : "- (pilih kendaraan dg Kelas)"}
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => addKatalogToCart(item)}
+                        disabled={!selectedKelas}
+                        className="btn-secondary text-xs"
+                      >
+                        + Tambah
+                      </button>
+                    </div>
+                  );
+                })}
+            </div>
+          </>
+        ) : (
+          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2">
+            {catalog.length === 0 && (
+              <p className="text-xs" style={{ color: "var(--text-faint)" }}>
+                Belum ada data. Tambahkan dari menu Sparepart & Jasa.
+              </p>
+            )}
+            {catalog.map((item: any) => {
+              const stock = catalogTab === "sparepart" ? stockForSelectedTechnician(item) : null;
+              return (
+                <div
+                  key={item.id}
+                  className="rounded-lg border p-2.5 flex items-center justify-between"
+                  style={{ borderColor: "var(--card-border)" }}
                 >
-                  + Tambah
-                </button>
-              </div>
-            );
-          })}
-        </div>
+                  <div>
+                    <p className="text-xs font-medium">{item.name}</p>
+                    <p className="text-xs" style={{ color: "var(--accent)" }}>
+                      {formatRupiah(item.price)}
+                    </p>
+                    {stock !== null && (
+                      <p className="text-xs" style={{ color: stock <= 3 ? "var(--danger)" : "var(--text-faint)" }}>
+                        Stok: {stock}
+                      </p>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => addToCart(catalogTab as "jasa" | "sparepart", item)}
+                    className="btn-secondary text-xs"
+                  >
+                    + Tambah
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Keranjang */}
@@ -577,7 +699,7 @@ export default function WorkOrderForm({
                 <div>
                   <p>{item.name}</p>
                   <p className="text-xs" style={{ color: "var(--text-faint)" }}>
-                    {item.type === "jasa" ? "Jasa" : "Sparepart"} &middot; {formatRupiah(item.price)}
+                    {item.type === "jasa" ? "Jasa" : item.type === "jasaKatalog" ? "Jasa Flat Rate" : "Sparepart"} &middot; {formatRupiah(item.price)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

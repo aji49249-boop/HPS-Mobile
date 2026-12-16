@@ -35,7 +35,7 @@ export default async function HpsDashboard() {
         customer: true,
         vehicle: true,
         report: true,
-        jasaItems: { include: { jasa: true } },
+        jasaItems: { include: { jasa: true, jasaKatalog: true } },
         spareparts: { include: { sparepart: true } },
       },
       orderBy: { scheduledDate: "asc" },

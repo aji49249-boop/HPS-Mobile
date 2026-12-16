@@ -1,7 +1,24 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import fs from "fs";
+import path from "path";
+import { classifyKelas } from "../lib/kelas";
 
 const prisma = new PrismaClient();
+
+type JasaKatalogSeed = {
+  kategori: string;
+  nama: string;
+  flatRate: number;
+  difficultyFactor: number;
+  luxuryFactorCode: number;
+};
+
+function loadJasaKatalogSeed(): JasaKatalogSeed[] {
+  const file = path.join(__dirname, "jasa-katalog-seed.json");
+  if (!fs.existsSync(file)) return [];
+  return JSON.parse(fs.readFileSync(file, "utf-8"));
+}
 
 // Data stok asli, diambil dari laporan stock per plat nomor (THS Adam Malik),
 // dipetakan ke slot HPS: HPS1 = BK 8624 GO, HPS2 = BK 8584 GT, HPS3 = BK 8625 GO.
@@ -112,6 +129,7 @@ async function main() {
       model: "Toyota Avanza",
       year: 2022,
       color: "Putih",
+      kelas: classifyKelas("Toyota Avanza"),
     },
   });
 
@@ -138,6 +156,29 @@ async function main() {
     if (!existing) {
       await prisma.jasa.create({ data: j });
     }
+  }
+
+  // Backfill kelas untuk vehicle lama yang belum punya kelas (tidak menimpa yang sudah diisi manual).
+  const vehiclesTanpaKelas = await prisma.vehicle.findMany({ where: { kelas: null } });
+  for (const v of vehiclesTanpaKelas) {
+    const tebakan = classifyKelas(v.model);
+    if (tebakan) {
+      await prisma.vehicle.update({ where: { id: v.id }, data: { kelas: tebakan } });
+    }
+  }
+
+  // Katalog jasa resmi Toyota (Flat Rate) — insert sekali, idempotent lewat unique(kategori, nama).
+  // Pakai createMany + skipDuplicates agar cepat (ribuan baris) tanpa menimpa data yg sudah ada.
+  const katalogSeed = loadJasaKatalogSeed();
+  if (katalogSeed.length > 0) {
+    const CHUNK = 500;
+    let totalBaru = 0;
+    for (let i = 0; i < katalogSeed.length; i += CHUNK) {
+      const chunk = katalogSeed.slice(i, i + CHUNK);
+      const result = await prisma.jasaKatalog.createMany({ data: chunk, skipDuplicates: true });
+      totalBaru += result.count;
+    }
+    console.log(`  Katalog Jasa Flat Rate: ${totalBaru} baru ditambahkan dari ${katalogSeed.length} total di file seed.`);
   }
 
   console.log("Seed selesai.");

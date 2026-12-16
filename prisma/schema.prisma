@@ -36,6 +36,18 @@ enum AttendanceStatus {
   CUTI
 }
 
+// Kelas mobil untuk perhitungan harga Flat Rate Toyota, urutan dari termurah ke termahal:
+// LOW_COST < ECONOMY < STANDARD < MEDIUM_LUXURY = COMMERCIAL < LUXURY < BUILT_UP
+enum Kelas {
+  LOW_COST
+  ECONOMY
+  STANDARD
+  MEDIUM_LUXURY
+  COMMERCIAL
+  LUXURY
+  BUILT_UP
+}
+
 model User {
   id         String   @id @default(cuid())
   username   String   @unique
@@ -73,6 +85,7 @@ model Vehicle {
   model        String
   year         Int?
   color        String?
+  kelas        Kelas?   // kelas mobil untuk perhitungan Harga Flat Rate (auto-dideteksi dari model, bisa dikoreksi manual)
   createdAt    DateTime @default(now())
   tasks        Task[]
 }
@@ -107,6 +120,22 @@ model Jasa {
   active    Boolean    @default(true)
   createdAt DateTime   @default(now())
   usages    TaskJasa[]
+}
+
+// Katalog jasa resmi Toyota (Flat Rate) — diimpor dari sheet Flat Rate Toyota.
+// Harga akhirnya dihitung otomatis: flatRate(jam) x hargaPerJam(Kelas mobil) x difficultyFactor x rasioLuxuryFactor
+model JasaKatalog {
+  id               String     @id @default(cuid())
+  kategori         String // contoh: MAINTENANCE, ENGINE COMPONEN, dst
+  nama             String
+  flatRate         Float      @default(0) // jam kerja
+  difficultyFactor Float      @default(1)
+  luxuryFactorCode Int        @default(1) // kode 1-8, dicocokkan ke tabel LuxuryFactor
+  active           Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  usages           TaskJasa[]
+
+  @@unique([kategori, nama])
 }
 
 model Task {
@@ -158,13 +187,16 @@ model TaskSparepart {
 }
 
 model TaskJasa {
-  id        String @id @default(cuid())
-  taskId    String
-  task      Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  jasaId    String
-  jasa      Jasa   @relation(fields: [jasaId], references: [id])
-  qty       Int    @default(1)
-  priceSnap Int    @default(0) // harga saat dipakai
+  id            String       @id @default(cuid())
+  taskId        String
+  task          Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  jasaId        String?
+  jasa          Jasa?        @relation(fields: [jasaId], references: [id])
+  jasaKatalogId String?
+  jasaKatalog   JasaKatalog? @relation(fields: [jasaKatalogId], references: [id])
+  namaSnap      String? // nama jasa saat dipakai (dipakai terutama utk item dari JasaKatalog)
+  qty           Int          @default(1)
+  priceSnap     Int          @default(0) // harga saat dipakai
 }
 
 model Report {

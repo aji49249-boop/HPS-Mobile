@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser, requireRole } from "@/lib/apiAuth";
+import { hitungHargaJasaKatalog } from "@/lib/kelas";
 
 const PPN_RATE = 0.11;
 
@@ -19,7 +20,7 @@ export async function GET() {
       report: true,
       // password sengaja tidak di-select agar tidak pernah terkirim lewat API
       assignedTo: { select: { id: true, name: true, hpsNumber: true, plate: true } },
-      jasaItems: { include: { jasa: true } },
+      jasaItems: { include: { jasa: true, jasaKatalog: true } },
       spareparts: { include: { sparepart: true } },
     },
     orderBy: { scheduledDate: "desc" },
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
     discount,
     ppnEnabled,
     jasaItems, // [{ jasaId, qty }]
+    jasaKatalogItems, // [{ jasaKatalogId, qty }]
     sparepartItems, // [{ sparepartId, qty }]
   } = body;
 
@@ -55,26 +57,48 @@ export async function POST(req: NextRequest) {
   }
 
   const jasaList: { jasaId: string; qty: number }[] = Array.isArray(jasaItems) ? jasaItems : [];
+  const katalogList: { jasaKatalogId: string; qty: number }[] = Array.isArray(jasaKatalogItems)
+    ? jasaKatalogItems
+    : [];
   const partList: { sparepartId: string; qty: number }[] = Array.isArray(sparepartItems)
     ? sparepartItems
     : [];
 
-  if (jasaList.length === 0 && partList.length === 0) {
+  if (jasaList.length === 0 && katalogList.length === 0 && partList.length === 0) {
     return NextResponse.json(
       { error: "Pilih minimal satu jasa atau sparepart" },
       { status: 400 }
     );
   }
 
-  const [jasaMaster, partMaster] = await Promise.all([
+  const [jasaMaster, katalogMaster, partMaster, vehicle] = await Promise.all([
     prisma.jasa.findMany({ where: { id: { in: jasaList.map((j) => j.jasaId) } } }),
+    prisma.jasaKatalog.findMany({ where: { id: { in: katalogList.map((j) => j.jasaKatalogId) } } }),
     prisma.sparepart.findMany({ where: { id: { in: partList.map((p) => p.sparepartId) } } }),
+    vehicleId ? prisma.vehicle.findUnique({ where: { id: vehicleId } }) : Promise.resolve(null),
   ]);
 
-  const subtotalJasa = jasaList.reduce((sum, item) => {
-    const jasa = jasaMaster.find((j) => j.id === item.jasaId);
-    return sum + (jasa ? jasa.price * item.qty : 0);
-  }, 0);
+  if (katalogList.length > 0 && !vehicle?.kelas) {
+    return NextResponse.json(
+      { error: "Kendaraan belum punya Kelas — isi dulu Kelas kendaraannya di menu Pelanggan sebelum pakai Jasa Flat Rate." },
+      { status: 400 }
+    );
+  }
+
+  const katalogHarga = new Map<string, number>();
+  for (const k of katalogMaster) {
+    katalogHarga.set(k.id, vehicle?.kelas ? hitungHargaJasaKatalog(k, vehicle.kelas) : 0);
+  }
+
+  const subtotalJasa =
+    jasaList.reduce((sum, item) => {
+      const jasa = jasaMaster.find((j) => j.id === item.jasaId);
+      return sum + (jasa ? jasa.price * item.qty : 0);
+    }, 0) +
+    katalogList.reduce((sum, item) => {
+      const harga = katalogHarga.get(item.jasaKatalogId) ?? 0;
+      return sum + harga * item.qty;
+    }, 0);
 
   const subtotalPart = partList.reduce((sum, item) => {
     const part = partMaster.find((p) => p.id === item.sparepartId);
@@ -89,6 +113,7 @@ export async function POST(req: NextRequest) {
   const autoTitle =
     title ||
     jasaMaster.map((j) => j.name).join(", ") ||
+    katalogMaster.map((j) => j.nama).join(", ") ||
     partMaster.map((p) => p.name).join(", ") ||
     "Work Order";
 
@@ -113,13 +138,23 @@ export async function POST(req: NextRequest) {
         subtotalPart,
         grandTotal,
         jasaItems: {
-          create: jasaList
-            .filter((item) => jasaMaster.some((j) => j.id === item.jasaId))
-            .map((item) => ({
-              jasaId: item.jasaId,
-              qty: item.qty,
-              priceSnap: jasaMaster.find((j) => j.id === item.jasaId)!.price,
-            })),
+          create: [
+            ...jasaList
+              .filter((item) => jasaMaster.some((j) => j.id === item.jasaId))
+              .map((item) => ({
+                jasaId: item.jasaId,
+                qty: item.qty,
+                priceSnap: jasaMaster.find((j) => j.id === item.jasaId)!.price,
+              })),
+            ...katalogList
+              .filter((item) => katalogMaster.some((j) => j.id === item.jasaKatalogId))
+              .map((item) => ({
+                jasaKatalogId: item.jasaKatalogId,
+                namaSnap: katalogMaster.find((j) => j.id === item.jasaKatalogId)!.nama,
+                qty: item.qty,
+                priceSnap: katalogHarga.get(item.jasaKatalogId) ?? 0,
+              })),
+          ],
         },
         spareparts: {
           create: partList
