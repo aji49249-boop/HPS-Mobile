@@ -62,6 +62,7 @@ const SPAREPART_SEED: { code: string; name: string; price: number; stockByHps: R
 ];
 
 const JASA_SEED = [
+  { name: "Jasa Kunjungan", price: 85000 },
   { name: "Ganti Oli Mesin", price: 100000 },
   { name: "Servis AC Mobil", price: 150000 },
   { name: "Tune Up Berkala", price: 250000 },
