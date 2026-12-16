@@ -188,7 +188,7 @@ export default function WorkOrderForm({
         id: custData.id,
         name: ncName,
         phone: ncPhone,
-        vehicles: [{ id: vehData.id, plateNumber: ncPlate, model: ncModel }],
+        vehicles: [{ id: vehData.id, plateNumber: ncPlate, model: ncModel, kelas: vehData.kelas ?? null }],
       };
       setCustomers((prev) => [newCustomer, ...prev]);
       setCustomerId(newCustomer.id);
