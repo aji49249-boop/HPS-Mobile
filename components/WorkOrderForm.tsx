@@ -559,10 +559,10 @@ export default function WorkOrderForm({
           <div className="flex gap-1">
             <button
               onClick={() => { setCatalogTab("jasa"); setCatalogQuery(""); }}
-              className="text-xs px-3 py-1.5 rounded-lg"
+              className="text-xs px-3 py-1.5 rounded-lg font-semibold"
               style={
                 catalogTab === "jasa"
-                  ? { background: "var(--accent)", color: "var(--accent-text-on)" }
+                  ? { background: "var(--input-bg)", color: "var(--text)", border: "2px solid var(--accent)" }
                   : { background: "var(--input-bg)", color: "var(--text-muted)" }
               }
             >
@@ -570,10 +570,10 @@ export default function WorkOrderForm({
             </button>
             <button
               onClick={() => { setCatalogTab("jasaKatalog"); setCatalogQuery(""); }}
-              className="text-xs px-3 py-1.5 rounded-lg"
+              className="text-xs px-3 py-1.5 rounded-lg font-semibold"
               style={
                 catalogTab === "jasaKatalog"
-                  ? { background: "var(--accent)", color: "var(--accent-text-on)" }
+                  ? { background: "var(--input-bg)", color: "var(--text)", border: "2px solid var(--accent)" }
                   : { background: "var(--input-bg)", color: "var(--text-muted)" }
               }
             >
@@ -581,10 +581,10 @@ export default function WorkOrderForm({
             </button>
             <button
               onClick={() => { setCatalogTab("sparepart"); setCatalogQuery(""); }}
-              className="text-xs px-3 py-1.5 rounded-lg"
+              className="text-xs px-3 py-1.5 rounded-lg font-semibold"
               style={
                 catalogTab === "sparepart"
-                  ? { background: "var(--accent)", color: "var(--accent-text-on)" }
+                  ? { background: "var(--input-bg)", color: "var(--text)", border: "2px solid var(--accent)" }
                   : { background: "var(--input-bg)", color: "var(--text-muted)" }
               }
             >
@@ -685,7 +685,7 @@ export default function WorkOrderForm({
                           </td>
                           <td className="py-1.5 pr-2">{item.nama}</td>
                           <td className="py-1.5 pr-2 text-right">{item.flatRate} jam</td>
-                          <td className="py-1.5 pr-2 text-right" style={{ color: "var(--accent)" }}>
+                          <td className="py-1.5 pr-2 text-right font-semibold" style={{ color: "var(--text)" }}>
                             {price !== null ? formatRupiah(price) : "-"}
                           </td>
                           <td className="py-1.5 pr-2 text-right">
