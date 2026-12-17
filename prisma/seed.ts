@@ -82,15 +82,52 @@ async function main() {
     create: { username: "admin", password: defaultPassword, name: "Admin Utama", role: "ADMIN" },
   });
 
+  // --- Migrasi akun lama ---
+  // Dulu sempat ada 2 akun untuk orang yang sama: akun bawaan seed (kordinator/hps1/hps2/hps3)
+  // dan akun asli yang dibuat manual lewat "Tambah User" (fahmi/bagas/khoirul/alfi) yang
+  // benar-benar dipakai login sehari-hari. Blok ini memindahkan semua riwayat (Work Order,
+  // Laporan, stok sparepart) dari akun lama ke akun asli, lalu menghapus akun lama secara
+  // permanen. Aman dijalankan berkali-kali: begitu akun lama sudah tidak ada, blok ini tidak
+  // melakukan apa-apa lagi.
+  const legacyMigration = [
+    { oldUsername: "kordinator", newUsername: "fahmi" },
+    { oldUsername: "hps1", newUsername: "bagas" },
+    { oldUsername: "hps2", newUsername: "khoirul" },
+    { oldUsername: "hps3", newUsername: "alfi" },
+  ];
+  for (const { oldUsername, newUsername } of legacyMigration) {
+    const oldUser = await prisma.user.findUnique({ where: { username: oldUsername } });
+    if (!oldUser) continue;
+    const newUser = await prisma.user.findUnique({ where: { username: newUsername } });
+    if (!newUser) {
+      console.log(`  Peringatan: akun lama "${oldUsername}" ada tapi akun baru "${newUsername}" tidak ditemukan — dilewati, cek manual.`);
+      continue;
+    }
+    await prisma.task.updateMany({ where: { assignedToId: oldUser.id }, data: { assignedToId: newUser.id } });
+    await prisma.task.updateMany({ where: { createdById: oldUser.id }, data: { createdById: newUser.id } });
+    await prisma.report.updateMany({ where: { submittedById: oldUser.id }, data: { submittedById: newUser.id } });
+    await prisma.report.updateMany({ where: { reviewedById: oldUser.id }, data: { reviewedById: newUser.id } });
+    const oldStocks = await prisma.sparepartStock.findMany({ where: { userId: oldUser.id } });
+    for (const s of oldStocks) {
+      await prisma.sparepartStock.upsert({
+        where: { sparepartId_userId: { sparepartId: s.sparepartId, userId: newUser.id } },
+        update: { qty: { increment: s.qty } },
+        create: { sparepartId: s.sparepartId, userId: newUser.id, qty: s.qty },
+      });
+    }
+    await prisma.user.delete({ where: { id: oldUser.id } });
+    console.log(`  Migrasi: akun lama "${oldUsername}" digabung ke "${newUsername}" dan dihapus.`);
+  }
+
   await prisma.user.upsert({
-    where: { username: "kordinator" },
+    where: { username: "fahmi" },
     update: {
       name: "Muhammad Fahmi Siregar",
       phone: "085370005556",
       photoUrl: "/profile-photos/fahmi.jpg",
     },
     create: {
-      username: "kordinator",
+      username: "fahmi",
       password: defaultPassword,
       name: "Muhammad Fahmi Siregar",
       role: "KORDINATOR",
@@ -100,12 +137,12 @@ async function main() {
   });
 
   // 3 teknisi HPS asli, dipetakan ke plat nomor dari laporan stock.
-  // "n" = kunci internal (username/stok sparepart, tidak berubah).
+  // "n" = kunci internal (dipakai untuk stok sparepart, tidak berubah).
   // "hpsNumber" = nomor HPS asli di seragam (badge), dipakai untuk tampilan/profil.
   const hpsSeed = [
-    { n: 1, hpsNumber: 8, username: "hps1", name: "Bagas Herlambang", plate: "BK 8624 GO", phone: "085361815148", photoUrl: "/profile-photos/bagas.jpg" },
-    { n: 2, hpsNumber: 9, username: "hps2", name: "Khoirul Anwar HSB", plate: "BK 8584 GT", phone: "085271192148", photoUrl: "/profile-photos/khoirul.jpg" },
-    { n: 3, hpsNumber: 7, username: "hps3", name: "Alfi Syahrin", plate: "BK 8625 GO", phone: "085361815147", photoUrl: "/profile-photos/alfi.jpg" },
+    { n: 1, hpsNumber: 8, username: "bagas", name: "Bagas Herlambang", plate: "BK 8624 GO", phone: "085361815148", photoUrl: "/profile-photos/bagas.jpg" },
+    { n: 2, hpsNumber: 9, username: "khoirul", name: "Khoirul Anwar HSB", plate: "BK 8584 GT", phone: "085271192148", photoUrl: "/profile-photos/khoirul.jpg" },
+    { n: 3, hpsNumber: 7, username: "alfi", name: "Alfi Syahrin", plate: "BK 8625 GO", phone: "085361815147", photoUrl: "/profile-photos/alfi.jpg" },
   ];
   const hpsUsers: Record<number, { id: string }> = {};
   for (const h of hpsSeed) {
@@ -160,11 +197,16 @@ async function main() {
     for (const n of [1, 2, 3]) {
       const hps = hpsUsers[n];
       if (!hps) continue;
-      await prisma.sparepartStock.upsert({
+      // Hanya diisi sekali di awal (kalau baris stoknya belum ada). Tidak menimpa qty yang
+      // sudah berubah karena pemakaian sparepart sehari-hari lewat Work Order/Inventory.
+      const existingStock = await prisma.sparepartStock.findUnique({
         where: { sparepartId_userId: { sparepartId: sparepart.id, userId: hps.id } },
-        update: { qty: sp.stockByHps[n] ?? 0 },
-        create: { sparepartId: sparepart.id, userId: hps.id, qty: sp.stockByHps[n] ?? 0 },
       });
+      if (!existingStock) {
+        await prisma.sparepartStock.create({
+          data: { sparepartId: sparepart.id, userId: hps.id, qty: sp.stockByHps[n] ?? 0 },
+        });
+      }
     }
   }
 
@@ -201,10 +243,10 @@ async function main() {
   console.log("Seed selesai.");
   console.log("Akun (password untuk semua: hps12345):");
   console.log("  admin");
-  console.log("  kordinator  -> Muhammad Fahmi Siregar");
-  console.log("  hps1 -> Bagas Herlambang · HPS 08 · BK 8624 GO");
-  console.log("  hps2 -> Khoirul Anwar HSB · HPS 09 · BK 8584 GT");
-  console.log("  hps3 -> Alfi Syahrin · HPS 07 · BK 8625 GO");
+  console.log("  fahmi   -> Muhammad Fahmi Siregar (Koordinator)");
+  console.log("  bagas   -> Bagas Herlambang · HPS 08 · BK 8624 GO");
+  console.log("  khoirul -> Khoirul Anwar HSB · HPS 09 · BK 8584 GT");
+  console.log("  alfi    -> Alfi Syahrin · HPS 07 · BK 8625 GO");
   console.log(`  ${SPAREPART_SEED.length} sparepart asli + stok per teknisi ditanam.`);
 }
 
