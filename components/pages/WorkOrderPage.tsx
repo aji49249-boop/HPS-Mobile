@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import AppShell from "@/components/AppShell";
 import StatusBadge from "@/components/StatusBadge";
 import WorkOrderForm from "@/components/WorkOrderForm";
+import CancelTaskButton from "@/components/CancelTaskButton";
 
 function formatRupiah(n: number) {
   return "Rp " + Math.round(n).toLocaleString("id-ID");
@@ -61,12 +62,13 @@ export default async function WorkOrderPage({ role }: { role: "KORDINATOR" | "AD
                 <th className="py-2 pr-3">Status</th>
                 <th className="py-2 pr-3">Laporan</th>
                 <th className="py-2 pr-3">Total</th>
+                <th className="py-2 pr-3">Aksi</th>
               </tr>
             </thead>
             <tbody>
               {tasks.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-6 text-center" style={{ color: "var(--text-faint)" }}>
+                  <td colSpan={8} className="py-6 text-center" style={{ color: "var(--text-faint)" }}>
                     Belum ada Work Order.
                   </td>
                 </tr>
@@ -92,6 +94,13 @@ export default async function WorkOrderPage({ role }: { role: "KORDINATOR" | "AD
                     {t.report ? <StatusBadge status={t.report.status} /> : "-"}
                   </td>
                   <td className="py-2 pr-3">{formatRupiah(t.grandTotal)}</td>
+                  <td className="py-2 pr-3">
+                    {t.status === "SCHEDULED" || t.status === "IN_PROGRESS" ? (
+                      <CancelTaskButton taskId={t.id} title={t.title} />
+                    ) : (
+                      "-"
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
