@@ -56,6 +56,8 @@ model User {
   role       Role
   hpsNumber  Int? // hanya diisi untuk role HPS
   plate      String? // Plat Nomor (Nopol) kendaraan teknisi HPS
+  phone      String? // nomor HP untuk kartu profil (tombol WhatsApp/Telepon)
+  photoUrl   String? // URL foto untuk kartu profil
   active     Boolean  @default(true)
   createdAt  DateTime @default(now())
 

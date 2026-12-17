@@ -84,28 +84,43 @@ async function main() {
 
   await prisma.user.upsert({
     where: { username: "kordinator" },
-    update: {},
-    create: { username: "kordinator", password: defaultPassword, name: "M.Fahmi Siregar", role: "KORDINATOR" },
+    update: {
+      name: "Muhammad Fahmi Siregar",
+      phone: "085370005556",
+      photoUrl: "/profile-photos/fahmi.jpg",
+    },
+    create: {
+      username: "kordinator",
+      password: defaultPassword,
+      name: "Muhammad Fahmi Siregar",
+      role: "KORDINATOR",
+      phone: "085370005556",
+      photoUrl: "/profile-photos/fahmi.jpg",
+    },
   });
 
   // 3 teknisi HPS asli, dipetakan ke plat nomor dari laporan stock.
+  // "n" = kunci internal (username/stok sparepart, tidak berubah).
+  // "hpsNumber" = nomor HPS asli di seragam (badge), dipakai untuk tampilan/profil.
   const hpsSeed = [
-    { n: 1, username: "hps1", name: "Bagas Herlambang", plate: "BK 8624 GO" },
-    { n: 2, username: "hps2", name: "Khoirul Anwar", plate: "BK 8584 GT" },
-    { n: 3, username: "hps3", name: "Alfi Syahrin", plate: "BK 8625 GO" },
+    { n: 1, hpsNumber: 8, username: "hps1", name: "Bagas Herlambang", plate: "BK 8624 GO", phone: "085361815148", photoUrl: "/profile-photos/bagas.jpg" },
+    { n: 2, hpsNumber: 9, username: "hps2", name: "Khoirul Anwar HSB", plate: "BK 8584 GT", phone: "085271192148", photoUrl: "/profile-photos/khoirul.jpg" },
+    { n: 3, hpsNumber: 7, username: "hps3", name: "Alfi Syahrin", plate: "BK 8625 GO", phone: "085361815147", photoUrl: "/profile-photos/alfi.jpg" },
   ];
   const hpsUsers: Record<number, { id: string }> = {};
   for (const h of hpsSeed) {
     const u = await prisma.user.upsert({
       where: { username: h.username },
-      update: { name: h.name, plate: h.plate, hpsNumber: h.n },
+      update: { name: h.name, plate: h.plate, hpsNumber: h.hpsNumber, phone: h.phone, photoUrl: h.photoUrl },
       create: {
         username: h.username,
         password: defaultPassword,
         name: h.name,
         role: "HPS",
-        hpsNumber: h.n,
+        hpsNumber: h.hpsNumber,
         plate: h.plate,
+        phone: h.phone,
+        photoUrl: h.photoUrl,
       },
     });
     hpsUsers[h.n] = { id: u.id };
@@ -186,10 +201,10 @@ async function main() {
   console.log("Seed selesai.");
   console.log("Akun (password untuk semua: hps12345):");
   console.log("  admin");
-  console.log("  kordinator  -> M.Fahmi Siregar");
-  console.log("  hps1 -> Andi · BK 8624 GO");
-  console.log("  hps2 -> Rudi · BK 8584 GT");
-  console.log("  hps3 -> Dedi · BK 8625 GO");
+  console.log("  kordinator  -> Muhammad Fahmi Siregar");
+  console.log("  hps1 -> Bagas Herlambang · HPS 08 · BK 8624 GO");
+  console.log("  hps2 -> Khoirul Anwar HSB · HPS 09 · BK 8584 GT");
+  console.log("  hps3 -> Alfi Syahrin · HPS 07 · BK 8625 GO");
   console.log(`  ${SPAREPART_SEED.length} sparepart asli + stok per teknisi ditanam.`);
 }
 

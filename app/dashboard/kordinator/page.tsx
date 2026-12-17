@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import AppShell from "@/components/AppShell";
 import StatCard from "@/components/StatCard";
+import ProfileCard from "@/components/ProfileCard";
 
 function formatRupiah(n: number) {
   return "Rp " + Math.round(n).toLocaleString("id-ID");
@@ -10,6 +11,7 @@ function formatRupiah(n: number) {
 export default async function KordinatorDashboard() {
   const session = await auth();
   const user = session!.user as any;
+  const me = await prisma.user.findUnique({ where: { id: user.id } });
 
   const [technicians, tasks, pendingCount] = await Promise.all([
     prisma.user.findMany({
@@ -48,6 +50,16 @@ export default async function KordinatorDashboard() {
       pageTitle="Dashboard Overview"
       pageSubtitle="Pantau performa bengkel berdasarkan waktu"
     >
+      {me && (
+        <ProfileCard
+          name={me.name}
+          roleLabel="Koordinator HPS"
+          phone={me.phone}
+          photoUrl={me.photoUrl}
+          active={me.active}
+        />
+      )}
+
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <StatCard label="Omzet (WO Selesai)" value={formatRupiah(omzet)} icon="💰" />
         <StatCard label="Terjadwal" value={statusCount.SCHEDULED} icon="🗓️" tone="neutral" />

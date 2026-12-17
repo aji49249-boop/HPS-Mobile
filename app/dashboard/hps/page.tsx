@@ -5,6 +5,7 @@ import StatusBadge from "@/components/StatusBadge";
 import StatCard from "@/components/StatCard";
 import TaskActions from "./TaskActions";
 import TaskItemsPanel from "@/components/TaskItemsPanel";
+import ProfileCard from "@/components/ProfileCard";
 
 const TZ = "Asia/Jakarta";
 
@@ -27,6 +28,7 @@ function dayLabel(d: Date) {
 export default async function HpsDashboard() {
   const session = await auth();
   const user = session!.user as any;
+  const me = await prisma.user.findUnique({ where: { id: user.id } });
 
   const [tasks, jasaList, sparepartList] = await Promise.all([
     prisma.task.findMany({
@@ -126,6 +128,17 @@ export default async function HpsDashboard() {
       pageTitle="Bookingan Saya"
       pageSubtitle="Jadwal servis yang dikirim Kordinator untuk Anda"
     >
+      {me && (
+        <ProfileCard
+          name={me.name}
+          roleLabel={`Teknisi HPS ${me.hpsNumber != null ? String(me.hpsNumber).padStart(2, "0") : "-"} · Service Technician`}
+          phone={me.phone}
+          photoUrl={me.photoUrl}
+          plateLabel={me.plate ? `Plat ${me.plate}` : undefined}
+          active={me.active}
+        />
+      )}
+
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         <StatCard label="Tugas Aktif" value={upcoming.length} icon="🔧" />
         <StatCard label="Selesai" value={doneCount} icon="✅" />
