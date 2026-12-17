@@ -3,7 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireUser, requireRole } from "@/lib/apiAuth";
 
 // PATCH: update status tugas.
-// HPS boleh ubah status tugas miliknya sendiri jadi IN_PROGRESS.
+// HPS boleh ubah status tugas miliknya sendiri jadi IN_PROGRESS atau CANCELLED
+// (CANCELLED hanya kalau tugas belum selesai/sudah dibatalkan).
 // Kordinator/Admin boleh ubah apa saja termasuk reassign/cancel.
 export async function PATCH(
   req: NextRequest,
@@ -21,13 +22,16 @@ export async function PATCH(
     if (task.assignedToId !== user.id) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    // HPS hanya boleh set status IN_PROGRESS pada tugasnya sendiri
-    if (body.status !== "IN_PROGRESS") {
+    // HPS hanya boleh set status IN_PROGRESS atau CANCELLED pada tugasnya sendiri
+    if (body.status !== "IN_PROGRESS" && body.status !== "CANCELLED") {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (body.status === "CANCELLED" && (task.status === "DONE" || task.status === "CANCELLED")) {
+      return NextResponse.json({ error: "Tugas ini sudah tidak bisa dibatalkan" }, { status: 400 });
     }
     const updated = await prisma.task.update({
       where: { id: params.id },
-      data: { status: "IN_PROGRESS" },
+      data: { status: body.status },
     });
     return NextResponse.json(updated);
   }

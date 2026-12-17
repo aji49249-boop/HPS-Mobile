@@ -21,6 +21,18 @@ export default function TaskActions({ task }: { task: any }) {
     router.refresh();
   }
 
+  async function cancelTask() {
+    const ok = window.confirm(`Batalkan tugas "${task.title}"? Tindakan ini tidak bisa diurungkan.`);
+    if (!ok) return;
+    setLoading(true);
+    await fetch(`/api/tasks/${task.id}`, {
+      method: "PATCH",
+      body: JSON.stringify({ status: "CANCELLED" }),
+    });
+    setLoading(false);
+    router.refresh();
+  }
+
   async function onPhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     const readers = files.map(
@@ -56,9 +68,16 @@ export default function TaskActions({ task }: { task: any }) {
 
   if (task.status === "SCHEDULED") {
     return (
-      <div className="mt-3">
+      <div className="mt-3 flex gap-2">
         <button onClick={startWork} disabled={loading} className="btn-primary text-xs">
           {loading ? "Memproses..." : "Mulai Kerjakan"}
+        </button>
+        <button
+          onClick={cancelTask}
+          disabled={loading}
+          className="rounded-md px-3 py-1.5 text-xs font-semibold bg-red-100 text-red-700 hover:bg-red-200 disabled:opacity-50"
+        >
+          Cancel
         </button>
       </div>
     );
