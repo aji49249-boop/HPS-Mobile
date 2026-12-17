@@ -76,6 +76,15 @@ export default async function HpsDashboard() {
               {t.customer?.name ?? "-"} &middot;{" "}
               {t.vehicle ? `${t.vehicle.model} (${t.vehicle.plateNumber})` : "-"}
             </p>
+            {t.customer?.phone && (
+              <a
+                href={`tel:${t.customer.phone}`}
+                className="inline-flex items-center gap-1 mt-0.5 text-xs font-semibold"
+                style={{ color: "var(--c-blue)" }}
+              >
+                📞 {t.customer.phone}
+              </a>
+            )}
             <p className="text-xs mt-0.5" style={{ color: "var(--text-faint)" }}>
               Jadwal: {new Date(t.scheduledDate).toLocaleString("id-ID", { timeZone: TZ })}
             </p>
