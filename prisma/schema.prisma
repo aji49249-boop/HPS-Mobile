@@ -152,6 +152,7 @@ model Task {
   km            Int?
   complaint     String?  // Keluhan Pelanggan
   diagnosis     String?  // Hasil Pemeriksaan / rekomendasi teknisi
+  locationUrl   String?  // Link share lokasi Google Maps tujuan kunjungan, diisi Kordinator/Admin
   discount      Int      @default(0)
   ppnEnabled    Boolean  @default(false)
   ppnAmount     Int      @default(0)

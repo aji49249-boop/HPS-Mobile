@@ -4,6 +4,7 @@ import AppShell from "@/components/AppShell";
 import StatusBadge from "@/components/StatusBadge";
 import WorkOrderForm from "@/components/WorkOrderForm";
 import CancelTaskButton from "@/components/CancelTaskButton";
+import TaskLocationEditor from "@/components/TaskLocationEditor";
 
 function formatRupiah(n: number) {
   return "Rp " + Math.round(n).toLocaleString("id-ID");
@@ -59,6 +60,7 @@ export default async function WorkOrderPage({ role }: { role: "KORDINATOR" | "AD
                 <th className="py-2 pr-3">Teknisi</th>
                 <th className="py-2 pr-3">Customer / Kendaraan</th>
                 <th className="py-2 pr-3">Jadwal</th>
+                <th className="py-2 pr-3">Lokasi</th>
                 <th className="py-2 pr-3">Status</th>
                 <th className="py-2 pr-3">Laporan</th>
                 <th className="py-2 pr-3">Total</th>
@@ -68,7 +70,7 @@ export default async function WorkOrderPage({ role }: { role: "KORDINATOR" | "AD
             <tbody>
               {tasks.length === 0 && (
                 <tr>
-                  <td colSpan={8} className="py-6 text-center" style={{ color: "var(--text-faint)" }}>
+                  <td colSpan={9} className="py-6 text-center" style={{ color: "var(--text-faint)" }}>
                     Belum ada Work Order.
                   </td>
                 </tr>
@@ -86,6 +88,9 @@ export default async function WorkOrderPage({ role }: { role: "KORDINATOR" | "AD
                   </td>
                   <td className="py-2 pr-3 whitespace-nowrap">
                     {new Date(t.scheduledDate).toLocaleDateString("id-ID")}
+                  </td>
+                  <td className="py-2 pr-3">
+                    <TaskLocationEditor taskId={t.id} locationUrl={(t as any).locationUrl} />
                   </td>
                   <td className="py-2 pr-3">
                     <StatusBadge status={t.status} />

@@ -84,6 +84,17 @@ export default async function HpsDashboard() {
                 Keluhan: {t.complaint}
               </p>
             )}
+            {(t as any).locationUrl && (
+              <a
+                href={(t as any).locationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 mt-2 text-xs font-semibold"
+                style={{ color: "var(--c-blue)" }}
+              >
+                📍 Buka Lokasi di Maps
+              </a>
+            )}
           </div>
           <StatusBadge status={t.status} />
         </div>

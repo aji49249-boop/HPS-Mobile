@@ -43,6 +43,7 @@ export async function PATCH(
     if (body.scheduledDate) data.scheduledDate = new Date(body.scheduledDate);
     if (body.title) data.title = body.title;
     if (body.description !== undefined) data.description = body.description;
+    if (body.locationUrl !== undefined) data.locationUrl = body.locationUrl || null;
 
     const updated = await prisma.task.update({
       where: { id: params.id },

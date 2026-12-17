@@ -75,6 +75,7 @@ export default function WorkOrderForm({
   const [km, setKm] = useState("");
   const [assignedToId, setAssignedToId] = useState("");
   const [scheduledDate, setScheduledDate] = useState("");
+  const [locationUrl, setLocationUrl] = useState("");
   const [complaint, setComplaint] = useState("");
   const [diagnosis, setDiagnosis] = useState("");
   const [discount, setDiscount] = useState("0");
@@ -144,6 +145,7 @@ export default function WorkOrderForm({
     setKm("");
     setAssignedToId("");
     setScheduledDate("");
+    setLocationUrl("");
     setComplaint("");
     setDiagnosis("");
     setDiscount("0");
@@ -253,6 +255,7 @@ export default function WorkOrderForm({
       km: km || null,
       complaint,
       diagnosis,
+      locationUrl: locationUrl || null,
       discount: discountValue,
       ppnEnabled,
       jasaItems: cart.filter((i) => i.type === "jasa").map((i) => ({ jasaId: i.id, qty: i.qty })),
@@ -461,11 +464,24 @@ export default function WorkOrderForm({
 
           <label className="label">Jadwal *</label>
           <input
-            className="input"
+            className="input mb-3"
             type="datetime-local"
             value={scheduledDate}
             onChange={(e) => setScheduledDate(e.target.value)}
           />
+
+          <label className="label">Link Lokasi (Google Maps)</label>
+          <input
+            className="input"
+            type="url"
+            placeholder="Tempel link share lokasi dari Google Maps"
+            value={locationUrl}
+            onChange={(e) => setLocationUrl(e.target.value)}
+          />
+          <p className="text-xs mt-1" style={{ color: "var(--text-faint)" }}>
+            Di Google Maps: cari lokasi tujuan → Bagikan → Salin link, lalu tempel di sini. Teknisi
+            bisa klik langsung ke lokasi ini dari HP-nya.
+          </p>
         </div>
 
         {/* Kolom 2: Catatan Detail */}

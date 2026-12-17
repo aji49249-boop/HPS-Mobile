@@ -45,6 +45,7 @@ export async function POST(req: NextRequest) {
     km,
     complaint,
     diagnosis,
+    locationUrl,
     discount,
     ppnEnabled,
     jasaItems, // [{ jasaId, qty }]
@@ -132,6 +133,7 @@ export async function POST(req: NextRequest) {
         km: km ? Number(km) : null,
         complaint: complaint || null,
         diagnosis: diagnosis || null,
+        locationUrl: locationUrl || null,
         discount: discountValue,
         ppnEnabled: !!ppnEnabled,
         ppnAmount,
