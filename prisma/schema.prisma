@@ -67,28 +67,28 @@ model User {
   reviewedReports  Report[] @relation("ReviewedReports")
   sparepartStocks  SparepartStock[]
   attendances      Attendance[]
-  towingAsTechnician TowingActivity[] @relation("TowingTechnician")
   towingCreated      TowingActivity[] @relation("TowingCreatedBy")
 }
 
 // Catatan aktivitas towing (mobil derek), diinput manual oleh Kordinator/Admin.
 // Terpisah dari Work Order karena towing sering mendadak & belum tentu lewat alur
-// pelanggan/kendaraan yang sudah terdaftar di sistem.
+// pelanggan/kendaraan yang sudah terdaftar di sistem. Salesman yang menangani BUKAN
+// bagian dari tim teknisi HPS yang ada di sistem (tidak ada target/performa/stok
+// untuknya), jadi namanya diketik manual (teks bebas), bukan dipilih dari daftar User.
 model TowingActivity {
-  id           String    @id @default(cuid())
-  customerName String // Nama pelanggan
-  vehicleInfo  String // Model & plat kendaraan (teks bebas)
-  fromLocation String // Lokasi jemput
-  toLocation   String // Lokasi tujuan/antar
-  startTime    DateTime // Jam mulai towing
-  endTime      DateTime? // Jam selesai (opsional, diisi setelah selesai)
-  technicianId String?
-  technician   User?     @relation("TowingTechnician", fields: [technicianId], references: [id])
-  cost         Int? // Biaya towing (Rupiah)
-  notes        String?
-  createdById  String
-  createdBy    User      @relation("TowingCreatedBy", fields: [createdById], references: [id])
-  createdAt    DateTime  @default(now())
+  id             String    @id @default(cuid())
+  customerName   String // Nama pelanggan
+  vehicleInfo    String // Model & plat kendaraan (teks bebas)
+  fromLocation   String // Lokasi jemput
+  toLocation     String // Lokasi tujuan/antar
+  startTime      DateTime // Jam mulai towing
+  endTime        DateTime? // Jam selesai (opsional, diisi setelah selesai)
+  salesmanName   String? // Nama salesman, teks bebas (bukan anggota tim HPS di sistem)
+  cost           Int? // Biaya towing (Rupiah)
+  notes          String?
+  createdById    String
+  createdBy      User      @relation("TowingCreatedBy", fields: [createdById], references: [id])
+  createdAt      DateTime  @default(now())
 
   @@index([startTime])
 }

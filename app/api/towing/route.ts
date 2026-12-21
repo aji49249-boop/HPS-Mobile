@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/apiAuth";
+import { jakartaDayRange, TOWING_DAILY_QUOTA } from "@/lib/towing";
 
 // GET: daftar semua aktivitas towing (Kordinator & Admin).
 export async function GET() {
@@ -9,7 +10,6 @@ export async function GET() {
 
   const activities = await prisma.towingActivity.findMany({
     include: {
-      technician: { select: { id: true, name: true, hpsNumber: true } },
       createdBy: { select: { id: true, name: true } },
     },
     orderBy: { startTime: "desc" },
@@ -18,6 +18,8 @@ export async function GET() {
 }
 
 // POST: catat aktivitas towing baru (Kordinator & Admin).
+// Salesman bukan anggota tim HPS yang ada di sistem (tidak ada target/stok/performa
+// untuk dia), jadi namanya diketik bebas, bukan dipilih dari daftar User.
 export async function POST(req: NextRequest) {
   const { user, error } = await requireRole(["ADMIN", "KORDINATOR"]);
   if (error) return error;
@@ -30,7 +32,7 @@ export async function POST(req: NextRequest) {
     toLocation,
     startTime,
     endTime,
-    technicianId,
+    salesmanName,
     cost,
     notes,
   } = body;
@@ -38,6 +40,16 @@ export async function POST(req: NextRequest) {
   if (!customerName || !vehicleInfo || !fromLocation || !toLocation || !startTime) {
     return NextResponse.json(
       { error: "Nama pelanggan, kendaraan, lokasi asal/tujuan, dan jam mulai wajib diisi." },
+      { status: 400 }
+    );
+  }
+
+  // Jatah towing dibatasi 1 per hari.
+  const { start, end } = jakartaDayRange(new Date(startTime));
+  const sudahAda = await prisma.towingActivity.count({ where: { startTime: { gte: start, lt: end } } });
+  if (sudahAda >= TOWING_DAILY_QUOTA) {
+    return NextResponse.json(
+      { error: `Jatah towing untuk tanggal ini sudah terpakai (maksimal ${TOWING_DAILY_QUOTA} towing per hari).` },
       { status: 400 }
     );
   }
@@ -50,13 +62,12 @@ export async function POST(req: NextRequest) {
       toLocation,
       startTime: new Date(startTime),
       endTime: endTime ? new Date(endTime) : null,
-      technicianId: technicianId || null,
+      salesmanName: salesmanName || null,
       cost: cost ? Number(cost) : null,
       notes: notes || null,
       createdById: user.id,
     },
     include: {
-      technician: { select: { id: true, name: true, hpsNumber: true } },
       createdBy: { select: { id: true, name: true } },
     },
   });

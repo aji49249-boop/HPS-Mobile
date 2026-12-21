@@ -14,20 +14,12 @@ export default async function TowingPage({ role }: { role: "KORDINATOR" | "ADMIN
   const session = await auth();
   const user = session!.user as any;
 
-  const [technicians, activities] = await Promise.all([
-    prisma.user.findMany({
-      where: { role: "HPS", active: true },
-      orderBy: { hpsNumber: "asc" },
-      select: { id: true, name: true, hpsNumber: true, plate: true },
-    }),
-    prisma.towingActivity.findMany({
-      include: {
-        technician: { select: { id: true, name: true, hpsNumber: true } },
-        createdBy: { select: { id: true, name: true } },
-      },
-      orderBy: { startTime: "desc" },
-    }),
-  ]);
+  const activities = await prisma.towingActivity.findMany({
+    include: {
+      createdBy: { select: { id: true, name: true } },
+    },
+    orderBy: { startTime: "desc" },
+  });
 
   const todayKey = dayKey(new Date());
   const monthKey = todayKey.slice(0, 7); // yyyy-mm
@@ -55,7 +47,7 @@ export default async function TowingPage({ role }: { role: "KORDINATOR" | "ADMIN
         />
       </div>
 
-      <TowingManager technicians={technicians} activities={JSON.parse(JSON.stringify(activities))} />
+      <TowingManager activities={JSON.parse(JSON.stringify(activities))} />
     </AppShell>
   );
 }
