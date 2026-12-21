@@ -67,6 +67,30 @@ model User {
   reviewedReports  Report[] @relation("ReviewedReports")
   sparepartStocks  SparepartStock[]
   attendances      Attendance[]
+  towingAsTechnician TowingActivity[] @relation("TowingTechnician")
+  towingCreated      TowingActivity[] @relation("TowingCreatedBy")
+}
+
+// Catatan aktivitas towing (mobil derek), diinput manual oleh Kordinator/Admin.
+// Terpisah dari Work Order karena towing sering mendadak & belum tentu lewat alur
+// pelanggan/kendaraan yang sudah terdaftar di sistem.
+model TowingActivity {
+  id           String    @id @default(cuid())
+  customerName String // Nama pelanggan
+  vehicleInfo  String // Model & plat kendaraan (teks bebas)
+  fromLocation String // Lokasi jemput
+  toLocation   String // Lokasi tujuan/antar
+  startTime    DateTime // Jam mulai towing
+  endTime      DateTime? // Jam selesai (opsional, diisi setelah selesai)
+  technicianId String?
+  technician   User?     @relation("TowingTechnician", fields: [technicianId], references: [id])
+  cost         Int? // Biaya towing (Rupiah)
+  notes        String?
+  createdById  String
+  createdBy    User      @relation("TowingCreatedBy", fields: [createdById], references: [id])
+  createdAt    DateTime  @default(now())
+
+  @@index([startTime])
 }
 
 model Customer {

@@ -17,6 +17,7 @@ const NAV: Record<string, NavItem[]> = {
   KORDINATOR: [
     { href: "/dashboard/kordinator", label: "Dashboard", icon: "📊" },
     { href: "/dashboard/kordinator/work-order", label: "Work Order", icon: "🔧" },
+    { href: "/dashboard/kordinator/towing", label: "Aktivitas Towing", icon: "🚛" },
     { href: "/dashboard/kordinator/laporan", label: "Laporan & Approval", icon: "📋" },
     { href: "/dashboard/kordinator/absensi", label: "Absensi Petugas", icon: "🗓️" },
     { href: "/dashboard/kordinator/pelanggan", label: "Pelanggan & Kendaraan", icon: "👥" },
@@ -25,6 +26,7 @@ const NAV: Record<string, NavItem[]> = {
   ADMIN: [
     { href: "/dashboard/admin", label: "Dashboard", icon: "📊" },
     { href: "/dashboard/admin/work-order", label: "Work Order", icon: "🔧" },
+    { href: "/dashboard/admin/towing", label: "Aktivitas Towing", icon: "🚛" },
     { href: "/dashboard/admin/laporan", label: "Laporan & Approval", icon: "📋" },
     { href: "/dashboard/admin/absensi", label: "Absensi Petugas", icon: "🗓️" },
     { href: "/dashboard/admin/pelanggan", label: "Pelanggan & Kendaraan", icon: "👥" },
